@@ -2484,7 +2484,8 @@ class UV_HudVisorDraw : EventHandler
 						}
 					}
 				}
-				if ((powerupColorsMode == 0 || (powerupColorsMode == 1 && invItem is nightVisionClass)) && !pow.isBlinking()) {
+				if ((powerupColorsMode == 0 || (powerupColorsMode == 1 && invItem is nightVisionClass)) 
+						&& (!pow.isBlinking() || pow is 'PowerStrength')) { // berserk isBlinking isn't synced with visuals for some reason
 					if (pow.GetBlend()) { // Powerup.Color actor property
 						if (invItem is 'PowerIronfeet') {
 							radsuitColor = pow.GetBlend();
