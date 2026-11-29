@@ -584,9 +584,6 @@ class UV_HudVisorDraw : EventHandler
 	double SwayOffY;
 	double OldSwayOffX;
 	double OldSwayOffY;
-	UV_DynamicDoubleInterpolator DynSwayX;
-	UV_DynamicDoubleInterpolator DynSwayY;
-	UV_DynamicDoubleInterpolator DynCrouchAnim;
 	Vector2 relVel;
 	double PrevPitch;
 	double PrevAngle;
@@ -684,11 +681,6 @@ class UV_HudVisorDraw : EventHandler
 	int breathSoundChannel;
 	double startupVolume;
 	double screenWiperVolume;
-	
-	// Startup anim
-	const STARTUP_TICKS = int(3.43 * TICRATE);
-	int startupTicker;
-	
 	
 	// Ammo
 	UV_AmmoData ammoData;
@@ -1960,34 +1952,23 @@ class UV_HudVisorDraw : EventHandler
     }
 	
 	
-	
 	//////////////////// PLAY CONTEXT - handles events, calculations for sway, cracks, grid, blood, etc. ////////////////////
 	
+	// Happens every level start / savegame loaded, but based on a gzdoom commit/discussion it's not recommended to init non-static EventHandler vars in it
+	// These name vars are probably fine cause they're just constants
 	override void OnRegister() {
-		// Init helper vars only once
-		DynSwayX = UV_DynamicDoubleInterpolator.Create(0, 0.3, 0, 120);
-		DynSwayY = UV_DynamicDoubleInterpolator.Create(0, 0.3, 0, 64);
-		DynCrouchAnim = UV_DynamicDoubleInterpolator.Create(0, 0.35, 0, 100);
-		BD_BLOOD = "Brutal_Blood";
-		PM_BLOOD = "PM_NormalBloodBase";
-		MD_BLOOD = "MDBlood";
-		heavyMachinegunClass = "PowerHeavyMachinegunSwitch";
-		PB_NightVisionClass = "PB_PowerLightAmp";
-		NVNightVisionInverseMapClass = "NVNightVisionInverseMap";
-		PB_HelmetAnimClass = "DoingHelmetAnim";
-		PB_SpeedPowerupClass = "PB_PowerSpeed";
-		PB_QuadDamagePowerupClass = "PB_PowerDoomDamage";
-		startupTicker = STARTUP_TICKS;
-		paramsForIsVisible.minDist = 1; // prevent false positives (for our case), which apparently happen when minDist is 0
-		globals = UV_HudVisorStaticGlobals.Get();
-		if (!ammoReaderFactory) {
-            ammoReaderFactory = new("UV_AmmoReaderFactory");
-            ammoReaderFactory.readerClassName = "UV_AmmoReader";
-        }
+		BD_BLOOD = 'Brutal_Blood';
+        PM_BLOOD = 'PM_NormalBloodBase';
+        MD_BLOOD = 'MDBlood';
+        heavyMachinegunClass = 'PowerHeavyMachinegunSwitch';
+        PB_NightVisionClass = 'PB_PowerLightAmp';
+        NVNightVisionInverseMapClass = 'NVNightVisionInverseMap';
+        PB_HelmetAnimClass = 'DoingHelmetAnim';
+        PB_SpeedPowerupClass = 'PB_PowerSpeed';
+        PB_QuadDamagePowerupClass = 'PB_PowerDoomDamage';
 	}
 	
 	override void WorldTick() {
-			
 		playerinf = players[consoleplayer];
 		if (!playerinf.mo)
             return;
@@ -2000,9 +1981,14 @@ class UV_HudVisorDraw : EventHandler
             return;  // Prevent drawing helmet in main menu with mods overriding Titlemap
 		}
 		
-		if (!pData) {
+		if (!globals) {
+			globals = UV_HudVisorStaticGlobals.Get();
 			pData = globals.pData;
 		}
+		if (!ammoReaderFactory) {
+            ammoReaderFactory = new("UV_AmmoReaderFactory");
+            ammoReaderFactory.readerClassName = "UV_AmmoReader";
+        }
 		
 		if (initialPlayInitDone) { // prevent double call on first tick where we have to call it after InitPlayVars()
 			UpdateLightState(playerinf.mo.pos, playerinf.mo.Angle, playerinf.mo.Pitch);
@@ -2149,10 +2135,6 @@ class UV_HudVisorDraw : EventHandler
 		}
 		
 		CheckAmmo();
-
-		if (startupTicker > 0) {
-			startupTicker--;
-		}
 	}
 	
 	void InitPlayVars() {
@@ -2205,6 +2187,7 @@ class UV_HudVisorDraw : EventHandler
 		screenWiperMode = Cvar.GetCvar("uvisor_screen_wiper_mode", playerinf).GetInt();
 		paramsForIsVisible.Fov = Cvar.GetCvar("fov", playerinf).GetFloat() + 40; // increased to consider enemies near screen edges
 		paramsForIsVisible.maxDist = bloodMaxInitDistance + playerinf.mo.Radius;
+		paramsForIsVisible.minDist = 1;
 		
 		hideHelmetInThirdPerson = Cvar.GetCvar("uvisor_hide_helmet_in_third_person", playerinf).GetBool();
 		
@@ -2460,18 +2443,18 @@ class UV_HudVisorDraw : EventHandler
 		powerupBlendColors.Clear();
 		effectiveBlendAlpha = 0.0;
 		if (globals.isPB_Loaded) {
-			invulnerableClass = "PB_PowerInvul"; // check specifically this one to avoid grid highlight when doing melee groly kills
+			invulnerableClass = 'PB_PowerInvul'; // check specifically this one to avoid grid highlight when doing melee groly kills
 		} else {
-			invulnerableClass = "PowerInvulnerable";
+			invulnerableClass = 'PowerInvulnerable';
 		}
 		if (globals.isDD_Loaded) {
-			nightVisionClass = "PowerNightVisionMode";
+			nightVisionClass = 'PowerNightVisionMode';
 		} else {
-			nightVisionClass = "PowerLightamp";
+			nightVisionClass = 'PowerLightamp';
 		}
 		while (invItem != null) {
 			name itemClass = invItem.GetClassName();
-			if (invItem is "Powerup") {
+			if (invItem is 'Powerup') {
 				isLastPowerupColomapped = false;
 				Powerup pow = Powerup(invItem);
 				if (globals.isNightVisionPackLoaded && itemClass == NVNightVisionInverseMapClass) {
@@ -2503,7 +2486,7 @@ class UV_HudVisorDraw : EventHandler
 				}
 				if ((powerupColorsMode == 0 || (powerupColorsMode == 1 && invItem is nightVisionClass)) && !pow.isBlinking()) {
 					if (pow.GetBlend()) { // Powerup.Color actor property
-						if (invItem is "PowerIronfeet") {
+						if (invItem is 'PowerIronfeet') {
 							radsuitColor = pow.GetBlend();
 						} else {
 							powerupBlendColors.Push(pow.GetBlend());
@@ -2558,16 +2541,14 @@ class UV_HudVisorDraw : EventHandler
 		
 		SetDynamicLightContribution(point, playerViewYaw, playerViewPitch);
 
-		// Brightness-only path for glow, armor grid, wiper
-		combinedBrightnessScale = UV_SmallUtils.BlendBrightness(sectorBrightnessScale, dLightsBrightnessWeighted);
+		double rawBrightness = UV_SmallUtils.BlendBrightness(sectorBrightnessScale, dLightsBrightnessWeighted);
 		
-		// Full color change (including brightness) for other textures
 		double colR = dLightsFullColorWeighted.X;
 		double colG = dLightsFullColorWeighted.Y;
 		double colB = dLightsFullColorWeighted.Z;
-		combinedFullColorScale.X = UV_SmallUtils.BlendBrightness(sectorBrightnessScale, colR);
-		combinedFullColorScale.Y = UV_SmallUtils.BlendBrightness(sectorBrightnessScale, colG);
-		combinedFullColorScale.Z = UV_SmallUtils.BlendBrightness(sectorBrightnessScale, colB);
+		double rawR = UV_SmallUtils.BlendBrightness(sectorBrightnessScale, colR);
+		double rawG = UV_SmallUtils.BlendBrightness(sectorBrightnessScale, colG);
+		double rawB = UV_SmallUtils.BlendBrightness(sectorBrightnessScale, colB);
 		double colMax = max(colR, max(colG, colB));
 		if (colMax > 0.01) {
 			double hueR = colR / colMax;
@@ -2575,10 +2556,29 @@ class UV_HudVisorDraw : EventHandler
 			double hueB = colB / colMax;
 			double saturation = 1.0 - min(hueR, min(hueG, hueB));
 			double tint = sectorBrightnessScale * saturation * 0.25 * colMax;
-			combinedFullColorScale.X = UV_SmallUtils.TintTowardHue(combinedFullColorScale.X, hueR, tint);
-			combinedFullColorScale.Y = UV_SmallUtils.TintTowardHue(combinedFullColorScale.Y, hueG, tint);
-			combinedFullColorScale.Z = UV_SmallUtils.TintTowardHue(combinedFullColorScale.Z, hueB, tint);
+			rawR = UV_SmallUtils.TintTowardHue(rawR, hueR, tint);
+			rawG = UV_SmallUtils.TintTowardHue(rawG, hueG, tint);
+			rawB = UV_SmallUtils.TintTowardHue(rawB, hueB, tint);
 		}
+
+		if (globals.needsLightsInterpolatorsReset) {
+			// First tick: switch to actual raw values
+			// so that the melt transition on map shows correct brightness when first tick is "frozen"
+			// or if we load a savegame where interpolators may have different state
+			globals.smoothBrightness.Reset(rawBrightness);
+			globals.smoothColR.Reset(rawR);
+			globals.smoothColG.Reset(rawG);
+			globals.smoothColB.Reset(rawB);
+			globals.needsLightsInterpolatorsReset = false;
+		} else {
+			globals.smoothBrightness.Update(rawBrightness);
+			globals.smoothColR.Update(rawR);
+			globals.smoothColG.Update(rawG);
+			globals.smoothColB.Update(rawB);
+		}
+
+		combinedBrightnessScale = globals.smoothBrightness.GetValue();
+		combinedFullColorScale = (globals.smoothColR.GetValue(), globals.smoothColG.GetValue(), globals.smoothColB.GetValue());
 	}
 
 	void SetDynamicLightContribution(Vector3 point, double playerViewYaw, double playerViewPitch) {
@@ -2619,12 +2619,12 @@ class UV_HudVisorDraw : EventHandler
 			double angleDegrees = acos(cosViewAngle);
 
 			// Full influence up to 65 degrees, then fades to 0 (up to 180 degrees)
-			double behindness = UV_SmallUtils.Smoothstep(65.0, 180.0, angleDegrees);
+			double behindness = UV_SmallUtils.Smoothstep(75.0, 180.0, angleDegrees);
 
 			// Soft floor, so HUD never goes fully black
-			double brightnessFacing = 0.25 + 0.75 * (1.0 - behindness);
+			double brightnessFacing = 0.35 + 0.75 * (1.0 - behindness);
 			// Color fades harder, behind the player it's basically gone
-			double colorFacing = 0.08 + 0.92 * (1.0 - behindness) ** 1.8;
+			double colorFacing = 0.15 + 0.92 * (1.0 - behindness) ** 1.8;
 
 			double rChannel = light.args[DynamicLight.LIGHT_RED];
 			double gChannel = light.args[DynamicLight.LIGHT_GREEN];
@@ -3513,8 +3513,8 @@ class UV_HudVisorDraw : EventHandler
 		
 		if (scaledMaxSwayX > 0) {
 			rawSwayX = clamp(rawSwayX, -MaxSwayX, MaxSwayX);
-			DynSwayX.Update(rawSwayX * 60.0);
-			double smoothSwayX = DynSwayX.GetValue() / 60.0;
+			globals.DynSwayX.Update(rawSwayX * 60.0);
+			double smoothSwayX = globals.DynSwayX.GetValue() / 60.0;
 			SwayOffX = ApplySwaySensitivity(smoothSwayX, MaxSwayX);
 			SwayOffX *= scaleFactorWidthPlay;
 			SwayOffX = Clamp(SwayOffX, -scaledMaxSwayX, scaledMaxSwayX);
@@ -3529,8 +3529,8 @@ class UV_HudVisorDraw : EventHandler
 			rawSwayY += crouchStartOffset;
 			rawSwayY += crouchStaticOffset;
 			rawSwayY = clamp(rawSwayY, -MaxSwayY, MaxSwayY);
-			DynSwayY.Update(rawSwayY * 60.0);
-			double smoothSwayY = DynSwayY.GetValue() / 60.0;
+			globals.DynSwayY.Update(rawSwayY * 60.0);
+			double smoothSwayY = globals.DynSwayY.GetValue() / 60.0;
 			SwayOffY = ApplySwaySensitivity(smoothSwayY, MaxSwayY);
 			SwayOffY *= scaleFactorHeightPlay;
 			SwayOffY = Clamp(SwayOffY, -scaledMaxSwayY, scaledMaxSwayY);

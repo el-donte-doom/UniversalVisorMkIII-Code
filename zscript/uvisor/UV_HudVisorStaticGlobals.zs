@@ -13,7 +13,15 @@ class UV_HudVisorStaticGlobals: StaticEventHandler {
 	bool isHellriderLoaded;
 	bool isHellriderVengefulLoaded;
 	bool isNightVisionPackLoaded;
+	
 	double bloodDefaultSaturationMultiplier;
+	UV_DynamicDoubleInterpolator DynSwayX;
+	UV_DynamicDoubleInterpolator DynSwayY;
+	UV_DynamicDoubleInterpolator DynCrouchAnim;
+	UV_DynamicDoubleInterpolator smoothBrightness;
+	UV_DynamicDoubleInterpolator smoothColR, smoothColG, smoothColB;
+	bool needsLightsInterpolatorsReset;
+	
 	
 	static const name BDv21v22_ActorClassNames[] = {
 		'Purist',
@@ -29,7 +37,7 @@ class UV_HudVisorStaticGlobals: StaticEventHandler {
         return UV_HudVisorStaticGlobals(handler);
     }
 	
-	// Called when new game or a savegame loaded
+	// Called on every level start / savegame loaded
     override void WorldLoaded(WorldEvent e) {
         if (e.IsSaveGame) {
 			PlayerInfo playerinf = players[consoleplayer];
@@ -41,9 +49,17 @@ class UV_HudVisorStaticGlobals: StaticEventHandler {
 		if (!pData) {
 			pData = UV_PersistentData.Get();
 		}
+		DynSwayX = UV_DynamicDoubleInterpolator.Create(0, 0.3, 0, 120);
+		DynSwayY = UV_DynamicDoubleInterpolator.Create(0, 0.3, 0, 64);
+		DynCrouchAnim = UV_DynamicDoubleInterpolator.Create(0, 0.35, 0, 100);
+		smoothBrightness = UV_DynamicDoubleInterpolator.Create(0, 0.3, 0, 0.16);
+		smoothColR = UV_DynamicDoubleInterpolator.Create(0, 0.3, 0, 0.16);
+		smoothColG = UV_DynamicDoubleInterpolator.Create(0, 0.3, 0, 0.16);
+		smoothColB = UV_DynamicDoubleInterpolator.Create(0, 0.3, 0, 0.16);
+		needsLightsInterpolatorsReset = true; // so that on first tick we don't have smoothed brightness, etc. causing incorrect colors
     }
 	
-	// Check here to do it only once, not every level start
+	// Check here to do it only once per game session, not every level start / savegame loaded
 	void CheckLoadedMods() {
 		PlayerInfo playerinf = players[consoleplayer];
 		if (!playerinf.mo) {
