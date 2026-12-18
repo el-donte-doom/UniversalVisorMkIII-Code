@@ -2245,6 +2245,7 @@ class UV_HudVisorDraw : EventHandler
 			bool isValidColor;
 			if (bloodRandomColors) {
 				newBloodColor = GetRandomBloodColor();
+				isValidColor = true;
 			} else {
 				[newBloodColor, isValidColor] = GetBloodColorFromEnemy(e.thing);
 			}
