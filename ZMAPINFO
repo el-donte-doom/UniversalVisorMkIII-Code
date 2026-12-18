@@ -1,3 +1,9 @@
 gameinfo {
-	AddEventHandlers = "UV_HitFeedback_Handler", "UV_HudVisorDraw", "UV_HudVisorStaticGlobals", "UV_PresetHandler", "UV_SwaySourceHolder"
+	AddEventHandlers = 
+		"UV_HitFeedback_Handler", 
+		"UV_HudVisorDraw", 
+		"UV_HudVisorStaticGlobals", 
+		"UV_PresetHandler", 
+		"UV_SwaySourceHolder",
+		"UV_HelmetStyleManager"
 }

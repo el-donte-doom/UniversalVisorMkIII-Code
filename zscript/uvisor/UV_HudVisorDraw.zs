@@ -83,51 +83,6 @@ class UV_HudVisorDraw : EventHandler
 	
 	///// UI CONTEXT VARS /////
 	
-	static const string topStyles[] = 
-	{
-		"None",					// 0
-		"Classic",				// 1
-		"MkII",	 		   	  	// 2
-		"Dark_Ages",		 	// 3
-		"Republic_Commando",	// 4
-		"Space_Marine",			// 5
-		"Simple",				// 6
-		"Simple_No_Top_Middle",	// 7
-		"Metroid",				// 8
-		"Plain_Glass",	     	// 9
-		"Hood"					// 10
-    };
-	
-	static const string bottomStyles[] =
-    {
-		"None",						// 0
-		"Classic", 			   		// 1
-		"MkII",	 			   		// 2
-		"Dark_Ages",			   	// 3
-		"Space_Marine",				// 4
-		"Simple",					// 5
-		"Classic_Top_As_Bottom",	// 6
-		"Plain_Glass"	   	   		// 7
-    };
-	
-	static const string cornerStyles[] =
-    {
-		"None",					// 0
-		"Classic", 		   		// 1
-		"MkII",	 		   		// 2
-		"Dark_Ages",		   	// 3
-		"Republic_Commando",	// 4
-		"Space_Marine",			// 5
-		"Simple",				// 6
-		"Metroid"				// 7
-    };
-	
-	static const string sideGlassStyles[] = 
-	{
-		"None",				// 0
-		"Plain_Glass"		// 1
-	};
-	
 	static const string tacticalOverlayStyles[] =
     {	
 		"None",					// 0
@@ -178,6 +133,7 @@ class UV_HudVisorDraw : EventHandler
 		PART_TOP,
 		PART_BOTTOM,
 		PART_CORNER,
+		PART_SIDE,
 		GLOW,
 		GLASS,
 		ARMOR_GRID,
@@ -226,10 +182,10 @@ class UV_HudVisorDraw : EventHandler
 	ui int prevTexRes;
 	ui string texResPath;
 	
-	ui int styleTop;
-	ui int styleBottom;
-	ui int styleCorners;
-	ui int styleSideGlass;
+	ui string styleTop;
+	ui string styleBottom;
+	ui string styleCorners;
+	ui string styleSideGlass;
 	ui int styleTacticalOverlay_1;
 	ui int styleTacticalOverlay_2;
 
@@ -945,10 +901,19 @@ class UV_HudVisorDraw : EventHandler
 		showGlassCracks = mainGameplayFlagsUI & UV_ShowGlassCracks;
 		showBloodSplashes = mainGameplayFlagsUI & UV_ShowBloodSplashes;
 		
-		styleTop = Cvar.GetCvar("uvisor_style_helmet_top", playerinf).GetInt();
-		styleBottom = Cvar.GetCvar("uvisor_style_helmet_bottom", playerinf).GetInt();
-		styleCorners = Cvar.GetCvar("uvisor_style_helmet_corners", playerinf).GetInt();
-		styleSideGlass = Cvar.GetCvar("uvisor_style_side_glass", playerinf).GetInt();
+		UV_HelmetStyleManager styleManager = UV_HelmetStyleManager(StaticEventHandler.Find("UV_HelmetStyleManager"));
+		styleTop = styleManager.ResolveStyleId(
+		    styleManager.styles, Cvar.GetCvar("uvisor_style_helmet_top", playerinf).GetString(), UV_HudVisorDraw.PART_TOP
+        );
+		styleBottom = styleManager.ResolveStyleId(
+		    styleManager.styles, Cvar.GetCvar("uvisor_style_helmet_bottom", playerinf).GetString(), UV_HudVisorDraw.PART_BOTTOM
+        );
+		styleCorners = styleManager.ResolveStyleId(
+		    styleManager.styles, Cvar.GetCvar("uvisor_style_helmet_corners", playerinf).GetString(), UV_HudVisorDraw.PART_CORNER
+        );
+		styleSideGlass = styleManager.ResolveStyleId(
+		    styleManager.styles, Cvar.GetCvar("uvisor_style_side_glass", playerinf).GetString(), UV_HudVisorDraw.PART_SIDE
+        );
 		styleTacticalOverlay_1 = Cvar.GetCvar("uvisor_style_tactical_overlay_1", playerinf).GetInt();
 		styleTacticalOverlay_2 = Cvar.GetCvar("uvisor_style_tactical_overlay_2", playerinf).GetInt();
 
@@ -1048,9 +1013,9 @@ class UV_HudVisorDraw : EventHandler
 			needsTextureWarmup = true;
 		}
 		prevTexRes = texRes;
-		String helmetGraphicsPath = "graphics/" .. texResPath .. "/Helmets/";
-		commonGraphicsPath = "graphics/" .. texResPath .. "/Common/";
-		cracksBasePath = "graphics/" .. texResPath .. "/Common/Cracks/";
+		String helmetGraphicsPath = "graphics/uvisor/" .. texResPath .. "/Helmets/";
+		commonGraphicsPath = "graphics/uvisor/" .. texResPath .. "/Common/";
+		cracksBasePath = "graphics/uvisor/" .. texResPath .. "/Common/Cracks/";
 		
 		texPartTacticalMarkLeft = TexMan.CheckForTexture(commonGraphicsPath .. "Tactical_Marks/Part_Tactical_Mark_Left.png");
 		texPartTacticalMarkRight = TexMan.CheckForTexture(commonGraphicsPath .. "Tactical_Marks/Part_Tactical_Mark_Right.png");
@@ -1068,10 +1033,10 @@ class UV_HudVisorDraw : EventHandler
 		texArmorGridDamage = TexMan.CheckForTexture(armorGridTexturesPath .. "/armor_grid_damage.png");
 		texArmorGridDamageHeavy = TexMan.CheckForTexture(armorGridTexturesPath .. "/armor_grid_damage_heavy.png");
 		
-		String topStylePath = helmetGraphicsPath .. topStyles[Clamp(styleTop, 0, topStyles.Size() - 1)];
-		String bottomStylePath = helmetGraphicsPath .. bottomStyles[Clamp(styleBottom, 0, bottomStyles.Size() - 1)];
-		String cornersStylePath = helmetGraphicsPath .. cornerStyles[Clamp(styleCorners, 0, cornerStyles.Size() - 1)];
-		String sideStylePath = helmetGraphicsPath .. sideGlassStyles[Clamp(styleSideGlass, 0, sideGlassStyles.Size() - 1)];
+		String topStylePath = helmetGraphicsPath .. styleTop;
+		String bottomStylePath = helmetGraphicsPath .. styleBottom;
+		String cornersStylePath = helmetGraphicsPath .. styleCorners;
+		String sideStylePath = helmetGraphicsPath .. styleSideGlass;
 		
 		texPartTop = TexMan.CheckForTexture(topStylePath .. "/Part_Top.png");
 		texPartBottom = TexMan.CheckForTexture(bottomStylePath .. "/Part_Bottom.png");
@@ -1135,7 +1100,7 @@ class UV_HudVisorDraw : EventHandler
 	}
 	
 	ui void DrawStartupFade() {
-		TextureID texBlack = TexMan.CheckForTexture("graphics/startup_black.png");
+		TextureID texBlack = TexMan.CheckForTexture("graphics/uvisor/startup_black.png");
 		double alphaBlackInter;
 		if (level.time < STARTUP_BLACK_SOLID_TICKS) {
 			alphaBlackInter = 1.0;
@@ -1192,7 +1157,7 @@ class UV_HudVisorDraw : EventHandler
 		Color texColor = BlendColorWithEnvironmentAndPowerups(colorGlass, UV_HudVisorDraw.GLASS);
 		double texAlpha = alphaGlass;
 		double texAlphaBottom = overrideAlphaBottom ? alphaGlassBottom : alphaGlass;
-		if (separateTogglesFlags & UV_ShowGlassSides && styleSideGlass != 0) {
+		if (separateTogglesFlags & UV_ShowGlassSides && styleSideGlass != "none") {
 			DrawHelmetTextureCustom(
 				UV_HudVisorDraw.GLASS,
 				texGlassSideLeft,
@@ -1210,7 +1175,7 @@ class UV_HudVisorDraw : EventHandler
 				alphaOverride: texAlpha
 			);
 		}
-		if (separateTogglesFlags & UV_ShowGlassTop && styleTop != 0) {
+		if (separateTogglesFlags & UV_ShowGlassTop && styleTop != "none") {
 			DrawHelmetTextureCustom(
 				UV_HudVisorDraw.GLASS,
 				texGlassTop,
@@ -1220,7 +1185,7 @@ class UV_HudVisorDraw : EventHandler
 				alphaOverride: texAlpha
 			);
 		}
-		if (separateTogglesFlags & UV_ShowGlassBottom && styleBottom != 0) {
+		if (separateTogglesFlags & UV_ShowGlassBottom && styleBottom != "none") {
 			DrawHelmetTextureCustom(
 				UV_HudVisorDraw.GLASS,
 				texGlassBottom,
@@ -1231,7 +1196,7 @@ class UV_HudVisorDraw : EventHandler
 				alphaOverride: texAlphaBottom
 			);
 		}
-		bool showGlassCornersFinal = separateTogglesFlags & UV_ShowGlassCorners && styleCorners != 0
+		bool showGlassCornersFinal = separateTogglesFlags & UV_ShowGlassCorners && styleCorners != "none"
 			&& !(autoHideCornersMode == 2 && autoHideCornersScreenSize == screenSize);
 		if (showGlassCornersFinal) {
 			DrawHelmetTextureCustom(
@@ -1303,7 +1268,7 @@ class UV_HudVisorDraw : EventHandler
 				);
 			}
 		}
-		if (separateTogglesFlags & UV_ShowGlowTop && styleTop != 9 && styleTop != 0) { // if not Plain_Glass or None
+		if (separateTogglesFlags & UV_ShowGlowTop && styleTop != "plain_glass" && styleTop != "none") {
 			DrawHelmetTextureCustom(
 				UV_HudVisorDraw.GLOW,
 				texGlowTop, 
@@ -1313,7 +1278,7 @@ class UV_HudVisorDraw : EventHandler
 				alphaOverride: texAlpha
 			);
 		}
-		if (separateTogglesFlags & UV_ShowGlowBottom && styleBottom != 7  && styleBottom != 0) { // if not Plain_Glass or None
+		if (separateTogglesFlags & UV_ShowGlowBottom && styleBottom != "plain_glass" && styleBottom != "none") {
 			DrawHelmetTextureCustom(
 				UV_HudVisorDraw.GLOW,
 				texGlowBottom, 
@@ -1324,7 +1289,7 @@ class UV_HudVisorDraw : EventHandler
 				alphaOverride: texAlphaBottom
 			);
 		}
-		bool showGlowCornersFinal = (separateTogglesFlags & UV_ShowGlowCorners) && styleCorners != 0
+		bool showGlowCornersFinal = (separateTogglesFlags & UV_ShowGlowCorners) && styleCorners != "none"
 			&& !(autoHideCornersMode > 0 && autoHideCornersScreenSize == screenSize);
 		if (showGlowCornersFinal) {
 			DrawHelmetTextureCustom(
@@ -1377,7 +1342,7 @@ class UV_HudVisorDraw : EventHandler
 				);
 			}
 		}
-		if (separateTogglesFlags & UV_ShowPartTop && styleTop != 9 && styleTop != 0) { // if not Plain_Glass or None
+		if (separateTogglesFlags & UV_ShowPartTop && styleTop != "plain_glass" && styleTop != "none") {
 			DrawHelmetTextureCustom(
 				UV_HudVisorDraw.PART_TOP,
 				texPartTop, 
@@ -1386,7 +1351,7 @@ class UV_HudVisorDraw : EventHandler
 				offsetY: offsetTop
 			);
 		}
-		if (separateTogglesFlags & UV_ShowPartBottom && styleBottom != 7 && styleBottom != 0) { // if not Plain_Glass or None
+		if (separateTogglesFlags & UV_ShowPartBottom && styleBottom != "plain_glass" && styleBottom != "none") {
 			Color texColorBottom = BlendColorWithEnvironmentAndPowerups(colorPartBottom, UV_HudVisorDraw.PART_BOTTOM);
 			DrawHelmetTextureCustom(
 				UV_HudVisorDraw.PART_BOTTOM,
@@ -1398,7 +1363,7 @@ class UV_HudVisorDraw : EventHandler
 				alphaOverride: overrideAlphaBottom ? alphaPartBottom : alphaParts
 			);
 		}
-		if (separateTogglesFlags & UV_ShowPartCorners && styleCorners != 0) {
+		if (separateTogglesFlags & UV_ShowPartCorners && styleCorners != "none") {
 			Color texColorCorners = BlendColorWithEnvironmentAndPowerups(colorPartCorners, UV_HudVisorDraw.PART_CORNER);
 			DrawHelmetTextureCustom(
 				UV_HudVisorDraw.PART_CORNER,
@@ -1426,7 +1391,7 @@ class UV_HudVisorDraw : EventHandler
 
 		// adjust size and offsets to draw texture a bit outside of screen edges 
 		// so that more cracks "start" from visor edges for a bit more realism and to compensate the random rotation
-		double sizeMult = styleTop == 5 ? 0.95 : 1.1; // smaller size and coords for Space Marine helmet
+		double sizeMult = styleTop == "space_marine" ? 0.95 : 1.1;
 		double offsetX = Screen.GetWidth() * (1 - sizeMult) / 2;
 		double offsetY = Screen.GetHeight() * (1 - sizeMult) / 2;
 		if (cracksFadeTicker > 0) {
@@ -2226,8 +2191,7 @@ class UV_HudVisorDraw : EventHandler
 		} else {
 			texResPath = "Low_Res";
 		}
-		String helmetGraphicsPath = "graphics/" .. texResPath .. "/Helmets/";
-		CommonGraphicsPathPlayContext = "graphics/" .. texResPath .. "/Common/";
+		CommonGraphicsPathPlayContext = "graphics/uvisor/" .. texResPath .. "/Common/";
 		
 		if (globals && !globals.checkedLoadedMod) {
 			globals.CheckLoadedMods();

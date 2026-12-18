@@ -68,20 +68,24 @@ UVISOR_USER_PRESET_ACTIONS_SUBTITLE = "----- Load User Preset / Overwrite / Dele
 // Style Options
 UVISOR_MENU_STYLE = "Style Options";
 UVISOR_MENU_STYLE_INNER = "\nStyle Options";
-UVISOR_STYLE_HELMET_TOP = "Top Part";
-UVISOR_STYLE_HELMET_BOTTOM = "Bottom Middle Part";
-UVISOR_STYLE_HELMET_CORNERS = "Bottom Corners Part";
-UVISOR_STYLE_HELMET_SIDE = "Side Glass";
+UVISOR_TOP_PART = "Top Part";
+UVISOR_BOTTOM_MIDDLE_PART = "Bottom Middle Part";
+UVISOR_BOTTOM_CORNERS_PART = "Bottom Corners Part";
+UVISOR_SIDE_PART = "Side Glass";
 UVISOR_TACTICAL_1 = "Tactical Lines and Decals #1";
 UVISOR_TACTICAL_2 = "Tactical Lines and Decals #2";
 UVISOR_NONE = "None";
-UVISOR_DOOMGUY_CLASSIC = "Doomguy Classic";
-UVISOR_SPACE_MARINE = "Space Marine";
-UVISOR_SIMPLE_HELMET = "Simple Helmet";
-UVISOR_SIMPLE_HELMET_NO_TOP_MIDDLE = "Simple Helmet (No Top Middle)";
-UVISOR_CLASSIC_TOP_AS_BOTTOM = "Classic Top as Bottom";
-UVISOR_PLAIN_GLASS = "Plain Glass";
-UVISOR_HOOD = "Hood";
+UVISOR_STYLE_CLASSIC = "Doomguy Classic";
+UVISOR_STYLE_MKII = "Doom 2016 (Universal Visor Mk II)";
+UVISOR_STYLE_DARK_AGES = "Dark Ages";
+UVISOR_STYLE_REPUBLIC_COMMANDO = "Republic Commando";
+UVISOR_STYLE_SPACE_MARINE = "Space Marine";
+UVISOR_STYLE_SIMPLE = "Simple Helmet";
+UVISOR_STYLE_SIMPLE_NO_TOP_MIDDLE = "Simple Helmet (No Top Middle)";
+UVISOR_STYLE_CLASSIC_TOP_AS_BOTTOM = "Classic Top as Bottom";
+UVISOR_STYLE_PLAIN_GLASS = "Plain Glass";
+UVISOR_STYLE_HOOD = "Hood";
+UVISOR_STYLE_METROID = "Metroid";
 UVISOR_TACTICAL_DOOMGUY_1 = "Doomguy Classic #1";
 UVISOR_TACTICAL_DOOMGUY_2 = "Doomguy Classic #2";
 UVISOR_TACTICAL_DOOMGUY_3 = "Doomguy Classic #3";
@@ -144,9 +148,9 @@ UVISOR_GAMEPLAY_COLORS_STEP_3 = "Step 3 \cbℹ\c-";
 UVISOR_GAMEPLAY_COLORS_STEP_4 = "Step 4 \cbℹ\c-";
 
 
-// Offsets, Scaling
-UVISOR_MENU_OFFSETS_SIZES = "Position, Scale";
-UVISOR_MENU_OFFSETS_SIZES_INNER = "\nPosition, Scale";
+// Offsets, Scale
+UVISOR_MENU_OFFSETS_SIZES = "Offsets, Scale";
+UVISOR_MENU_OFFSETS_SIZES_INNER = "\Offsets, Scale";
 UVISOR_OFFSET_SUBTITLE = "----- Offsets -----";
 UVISOR_OFFSET_TOP = "Top";
 UVISOR_OFFSET_BOTTOM = "Bottom Middle";
@@ -406,20 +410,24 @@ UVISOR_USER_PRESET_ACTIONS_SUBTITLE = "----- Загрузить Пользова
 // Style Options
 UVISOR_MENU_STYLE = "Настройки Стиля";
 UVISOR_MENU_STYLE_INNER = "\nНастройки Стиля";
-UVISOR_STYLE_HELMET_TOP = "Верхняя Часть";
-UVISOR_STYLE_HELMET_BOTTOM = "Нижняя Средняя Часть";
-UVISOR_STYLE_HELMET_CORNERS = "Нижние Углы";
-UVISOR_STYLE_HELMET_SIDE = "Стекло по Бокам";
+UVISOR_TOP_PART = "Верхняя Часть";
+UVISOR_BOTTOM_MIDDLE_PART = "Нижняя Средняя Часть";
+UVISOR_BOTTOM_CORNERS_PART = "Нижние Углы";
+UVISOR_SIDE_PART = "Стекло по Бокам";
 UVISOR_TACTICAL_1 = "Тактические Линии и Декали #1";
 UVISOR_TACTICAL_2 = "Тактические Линии и Декали #2";
 UVISOR_NONE = "Отключено";
-UVISOR_DOOMGUY_CLASSIC = "Классичекий Думгай";
-UVISOR_SPACE_MARINE = "Космодесант";
-UVISOR_SIMPLE_HELMET = "Простой Шлем";
-UVISOR_SIMPLE_HELMET_NO_TOP_MIDDLE = "Простой Шлем (Без Верхней Средней Части)";
-UVISOR_CLASSIC_TOP_AS_BOTTOM = "Классический Верх Внизу";
-UVISOR_PLAIN_GLASS = "Простое Стекло";
-UVISOR_HOOD = "Капюшон";
+UVISOR_STYLE_CLASSIC = "Классичекий Думгай";
+UVISOR_STYLE_MKII = "Doom 2016 (Universal Visor Mk II)";
+UVISOR_STYLE_DARK_AGES = "Dark Ages";
+UVISOR_STYLE_REPUBLIC_COMMANDO = "Republic Commando";
+UVISOR_STYLE_SPACE_MARINE = "Космодесант";
+UVISOR_STYLE_SIMPLE = "Простой Шлем";
+UVISOR_STYLE_SIMPLE_NO_TOP_MIDDLE = "Простой Шлем (Без Верхней Средней Части)";
+UVISOR_STYLE_CLASSIC_TOP_AS_BOTTOM = "Классический Верх Внизу";
+UVISOR_STYLE_PLAIN_GLASS = "Простое Стекло";
+UVISOR_STYLE_HOOD = "Капюшон";
+UVISOR_STYLE_METROID = "Metroid";
 UVISOR_TACTICAL_DOOMGUY_1 = "Классичекий Думгай #1";
 UVISOR_TACTICAL_DOOMGUY_2 = "Классичекий Думгай #2";
 UVISOR_TACTICAL_DOOMGUY_3 = "Классичекий Думгай #3";
@@ -483,8 +491,8 @@ UVISOR_GAMEPLAY_COLORS_STEP_4 = "Шаг 4 \cbℹ\c-";
 
 
 // Offsets, Scaling
-UVISOR_MENU_OFFSETS_SIZES = "Положение, Масштаб";
-UVISOR_MENU_OFFSETS_SIZES_INNER = "\nПоложение, Масштаб";
+UVISOR_MENU_OFFSETS_SIZES = "Сдвиги, Масштаб";
+UVISOR_MENU_OFFSETS_SIZES_INNER = "\nСдвиги, Масштаб";
 UVISOR_OFFSET_SUBTITLE = "----- Сдвиги -----";
 UVISOR_OFFSET_TOP = "Верхняя Часть";
 UVISOR_OFFSET_BOTTOM = "Нижняя Средняя Часть";

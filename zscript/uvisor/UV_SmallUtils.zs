@@ -82,4 +82,36 @@ class UV_SmallUtils abstract {
 			sin(-pitch) // +pitch = down
 		);
 	}
+
+	clearscope static bool IsNumeric(String s) {
+		int len = s.Length();
+		if (len == 0) {
+			return false;
+		}
+		for (int i = 0; i < len; i++) {
+			int b = s.ByteAt(i);
+			if (b < 48 || b > 57) { // 0 to 9
+				return false;
+			}
+		}
+		return true;
+	}
+
+	// Case-insensitive alphabetical
+	clearscope static int CompareNoCase(String a, String b) {
+		String lowerA = a.MakeLower();
+		String lowerB = b.MakeLower();
+		int lenA = int(lowerA.Length());
+		int lenB = int(lowerB.Length());
+		int n = (lenA < lenB) ? lenA : lenB;
+		for (int i = 0; i < n; i++) {
+			int charA = lowerA.ByteAt(i);
+			int charB = lowerB.ByteAt(i);
+			if (charA < charB) return -1;
+			if (charA > charB) return 1;
+		}
+		if (lenA < lenB) return -1;
+		if (lenA > lenB) return 1;
+		return 0;
+	}
 }

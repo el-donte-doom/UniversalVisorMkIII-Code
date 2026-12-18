@@ -48,7 +48,7 @@ OptionMenu "VisorOptions"
 	SafeCommand "$UVISOR_RESET_ALL_SETTINGS", uvisor_restore_defaults, "$UVISOR_RESET_ALL_SETTINGS_PROMPT"
 	StaticText " "
 	StaticText " ________________________ ", DarkGray
-	StaticText "           v1.3           ", DarkGray
+	StaticText "           v1.4           ", DarkGray
 }
 
 // Main Toggles
@@ -137,13 +137,13 @@ OptionMenu "UV_MENU_STYLE" {
 	Title "$UVISOR_MENU_STYLE_INNER"
 	
 	StaticText " "
-	Option "$UVISOR_STYLE_HELMET_TOP", "uvisor_style_helmet_top", "TopStyles"
+	UV_StyleSelector "$UVISOR_TOP_PART", "uvisor_style_helmet_top"
 	StaticText " "
-	Option "$UVISOR_STYLE_HELMET_BOTTOM", "uvisor_style_helmet_bottom", "BottomStyles"
+	UV_StyleSelector "$UVISOR_BOTTOM_MIDDLE_PART", "uvisor_style_helmet_bottom"
 	StaticText " "
-	Option "$UVISOR_STYLE_HELMET_CORNERS", "uvisor_style_helmet_corners", "CornerStyles"
+	UV_StyleSelector "$UVISOR_BOTTOM_CORNERS_PART", "uvisor_style_helmet_corners"
 	StaticText " "
-	Option "$UVISOR_STYLE_HELMET_SIDE", "uvisor_style_side_glass", "SideGlassStyles"
+	UV_StyleSelector "$UVISOR_SIDE_PART", "uvisor_style_side_glass"
 	StaticText " "
 	Option "$UVISOR_TACTICAL_1", "uvisor_style_tactical_overlay_1", "TacticalOverlayStyles"
 	Option "$UVISOR_TACTICAL_2", "uvisor_style_tactical_overlay_2", "TacticalOverlayStyles"
@@ -158,7 +158,7 @@ OptionMenu "UV_MENU_STYLE" {
 	SafeCommand "$UVISOR_RESET_SUBMENU", uvisor_reset_style_menu, "$UVISOR_RESET_SUBMENU_PROMPT"
 }
 
-// Colors / Transparency
+// Colors, Transparency
 OptionMenu "UV_MENU_COLORS" {
 	Animated
 	AnimatedTransition
@@ -219,7 +219,7 @@ OptionMenu "UV_MENU_COLORS" {
 	SafeCommand "$UVISOR_RESET_SUBMENU", uvisor_reset_colors_menu, "$UVISOR_RESET_SUBMENU_PROMPT"
 }
 
-// Offsets, Scaling
+// Offsets, Scale
 OptionMenu "UV_MENU_OFFSETS_SIZES" {
 	Animated
 	AnimatedTransition
@@ -515,51 +515,6 @@ OptionValue "GlowRenderStyles"
 {
 	0, "$UVISOR_RSTYLE_ADD"
 	1, "$UVISOR_RSTYLE_TRANSLUCENT"
-}
-
-OptionValue "TopStyles"
-{
-	0, "$UVISOR_NONE"
-	1, "$UVISOR_DOOMGUY_CLASSIC"
-	2, "Doom 2016 (Universal Visor Mk II)"
-	3, "Dark Ages"
-	4, "Republic Commando"
-	5, "$UVISOR_SPACE_MARINE"
-	6, "$UVISOR_SIMPLE_HELMET"
-	7, "$UVISOR_SIMPLE_HELMET_NO_TOP_MIDDLE"
-	8, "Metroid"
-	9, "$UVISOR_PLAIN_GLASS"
-	10, "$UVISOR_HOOD"
-}
-
-OptionValue "BottomStyles"
-{	
-	0, "$UVISOR_NONE"
-	1, "$UVISOR_DOOMGUY_CLASSIC"
-	2, "Doom 2016 (Universal Visor Mk II)"
-	3, "Dark Ages"
-	4, "$UVISOR_SPACE_MARINE"
-	5, "$UVISOR_SIMPLE_HELMET"
-	6, "$UVISOR_CLASSIC_TOP_AS_BOTTOM"
-	7, "$UVISOR_PLAIN_GLASS"
-}
-
-OptionValue "CornerStyles"
-{
-	0, "$UVISOR_NONE"
-	1, "$UVISOR_DOOMGUY_CLASSIC"
-	2, "Doom 2016 (Universal Visor Mk II)"
-	3, "Dark Ages"
-	4, "Republic Commando"
-	5, "$UVISOR_SPACE_MARINE"
-	6, "$UVISOR_SIMPLE_HELMET"
-	7, "Metroid"
-}
-
-OptionValue "SideGlassStyles"
-{
-	0, "$UVISOR_NONE"
-	1, "$UVISOR_PLAIN_GLASS"
 }
 
 OptionValue "TacticalOverlayStyles"
