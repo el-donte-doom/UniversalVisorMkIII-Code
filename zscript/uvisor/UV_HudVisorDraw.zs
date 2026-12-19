@@ -240,6 +240,11 @@ class UV_HudVisorDraw : EventHandler
 	ui int offsetCornersY;
 	ui int offsetSidesGlass;
 	ui int offsetTacticalMarks;
+	const PREVIEW_TRANSITION_TICK = int(0.4 * TICRATE);
+	ui double previewTransitionBlend;
+	ui double previewTransitionStartTicks;
+	ui double previewTransitionStartBlend;
+	ui bool isPreviewActive;
 	ui float widthScaleBottom;
 	ui float widthScaleCorners;
 	
@@ -974,22 +979,7 @@ class UV_HudVisorDraw : EventHandler
 		autoHideCornersMode = Cvar.GetCvar("uvisor_auto_hide_corners_mode", playerinf).GetInt(); 
 		autoHideCornersScreenSize = Cvar.GetCvar("uvisor_auto_hide_corners_screensize", playerinf).GetInt(); 
 
-        bool previewOffsets = false;
-        if (Cvar.GetCvar("uvisor_preview_no_offsets", playerinf).GetBool()) {
-            Menu currentMenu = Menu.GetCurrentMenu();
-            if (currentMenu != null) {
-                OptionMenu optionMenu = OptionMenu(currentMenu);
-                if (optionMenu != null && optionMenu.mDesc != null
-                        && optionMenu.mDesc.mMenuName == 'UV_MENU_STYLE') {
-                    previewOffsets = true;
-                }
-            }
-        }
-        offsetTop = previewOffsets ? 0 : Cvar.GetCvar("uvisor_offset_top", playerinf).GetInt();
-        offsetBottom = previewOffsets ? 0 : Cvar.GetCvar("uvisor_offset_bottom", playerinf).GetInt();
-        offsetCornersX = previewOffsets ? 0 : Cvar.GetCvar("uvisor_offset_corners_x", playerinf).GetInt();
-        offsetCornersY = previewOffsets ? 0 : Cvar.GetCvar("uvisor_offset_corners_y", playerinf).GetInt();
-        offsetSidesGlass = previewOffsets ? 0 : Cvar.GetCvar("uvisor_offset_sides_glass", playerinf).GetInt();
+        UpdateStyleOffsetPreview();
 		offsetTacticalMarks = Cvar.GetCvar("uvisor_offset_tactical_marks", playerinf).GetInt();
 		widthScaleBottom = Cvar.GetCvar("uvisor_width_scale_bottom", playerinf).GetFloat();
 		widthScaleCorners = Cvar.GetCvar("uvisor_width_scale_corners", playerinf).GetFloat();
@@ -1108,6 +1098,40 @@ class UV_HudVisorDraw : EventHandler
 			uiSwayOffX_ArmorGrid = uiSwayOffX;
 			uiSwayOffY_ArmorGrid = uiSwayOffY;
 		}
+	}
+
+	// Smooth transition from current offset to 0 when entering Style submenu (and vice versa when leaving it)
+	ui void UpdateStyleOffsetPreview() {
+		bool needPreview = false;
+		if (Cvar.GetCvar("uvisor_preview_no_offsets", playerinf).GetBool()) {
+			Menu currentMenu = Menu.GetCurrentMenu();
+			if (currentMenu != null) {
+				OptionMenu optionMenu = OptionMenu(currentMenu);
+				if (optionMenu != null && optionMenu.mDesc != null
+						&& optionMenu.mDesc.mMenuName == 'UV_MENU_STYLE') {
+					needPreview = true;
+				}
+			}
+		}
+
+		double now = double(gametic) + FracTicGlobal;
+		if (needPreview != isPreviewActive) {
+			isPreviewActive = needPreview;
+			previewTransitionStartTicks = now;
+			previewTransitionStartBlend = previewTransitionBlend;
+		}
+
+		double targetBlend = isPreviewActive ? 1.0 : 0.0;
+		double progress = Clamp((now - previewTransitionStartTicks) / PREVIEW_TRANSITION_TICK, 0.0, 1.0);
+		previewTransitionBlend = previewTransitionStartBlend
+			+ (targetBlend - previewTransitionStartBlend) * progress;
+
+		double keep = 1.0 - previewTransitionBlend;
+		offsetTop = int(Cvar.GetCvar("uvisor_offset_top", playerinf).GetInt() * keep);
+		offsetBottom = int(Cvar.GetCvar("uvisor_offset_bottom", playerinf).GetInt() * keep);
+		offsetCornersX = int(Cvar.GetCvar("uvisor_offset_corners_x", playerinf).GetInt() * keep);
+		offsetCornersY = int(Cvar.GetCvar("uvisor_offset_corners_y", playerinf).GetInt() * keep);
+		offsetSidesGlass = int(Cvar.GetCvar("uvisor_offset_sides_glass", playerinf).GetInt() * keep);
 	}
 
 	ui void DrawStartupFade() {
