@@ -181,16 +181,16 @@ class UV_HelmetStyleManager : StaticEventHandler {
 		String basePath = GetHelmetGraphicsPath() .. id .. "/";
 		switch (part) {
 			case UV_HudVisorDraw.PART_TOP:
-				return TexMan.CheckForTexture(basePath .. "Part_Top.png").Exists()
+				return TexMan.CheckForTexture(basePath .. "Piece_Top.png").Exists()
 					|| TexMan.CheckForTexture(basePath .. "Glass_Top.png").Exists()
 					|| TexMan.CheckForTexture(basePath .. "Glow_Top.png").Exists();
 			case UV_HudVisorDraw.PART_BOTTOM:
-				return TexMan.CheckForTexture(basePath .. "Part_Bottom.png").Exists()
+				return TexMan.CheckForTexture(basePath .. "Piece_Bottom.png").Exists()
 					|| TexMan.CheckForTexture(basePath .. "Glass_Bottom.png").Exists()
 					|| TexMan.CheckForTexture(basePath .. "Glow_Bottom.png").Exists();
 			case UV_HudVisorDraw.PART_CORNER:
-				return TexMan.CheckForTexture(basePath .. "Part_Corner_Left.png").Exists()
-					|| TexMan.CheckForTexture(basePath .. "Part_Corner_Right.png").Exists()
+				return TexMan.CheckForTexture(basePath .. "Piece_Corner_Left.png").Exists()
+					|| TexMan.CheckForTexture(basePath .. "Piece_Corner_Right.png").Exists()
 					|| TexMan.CheckForTexture(basePath .. "Glass_Corner_Left.png").Exists()
 					|| TexMan.CheckForTexture(basePath .. "Glass_Corner_Right.png").Exists()
 					|| TexMan.CheckForTexture(basePath .. "Glow_Corner_Left.png").Exists()

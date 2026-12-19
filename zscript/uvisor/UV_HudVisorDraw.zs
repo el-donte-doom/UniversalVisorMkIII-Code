@@ -128,12 +128,19 @@ class UV_HudVisorDraw : EventHandler
 		BOTTOM_RIGHT
 	};
 	
-	enum UV_TextureTypes
+	enum UV_HelmetParts
 	{
 		PART_TOP,
 		PART_BOTTOM,
 		PART_CORNER,
-		PART_SIDE,
+		PART_SIDE
+	};
+
+	enum UV_TextureTypes
+	{
+		PIECE_TOP,
+		PIECE_BOTTOM,
+		PIECE_CORNER,
 		GLOW,
 		GLASS,
 		ARMOR_GRID,
@@ -142,14 +149,14 @@ class UV_HudVisorDraw : EventHandler
 	
 	enum UV_SeparateTogglesFlags
 	{
-		UV_ShowPartTop		= 1 << 0,
+		UV_ShowPieceTop		= 1 << 0,
 		UV_ShowGlowTop		= 1 << 1,
 		UV_ShowGlassTop		= 1 << 2,
-		UV_ShowPartBottom	= 1 << 3,
+		UV_ShowPieceBottom	= 1 << 3,
 		UV_ShowGlowBottom	= 1 << 4,
 		UV_ShowGlassBottom	= 1 << 5,
 		UV_ShowGlassSides	= 1 << 6,
-		UV_ShowPartCorners	= 1 << 7,
+		UV_ShowPieceCorners	= 1 << 7,
 		UV_ShowGlowCorners	= 1 << 8,
 		UV_ShowGlassCorners = 1 << 9
 	}
@@ -190,10 +197,10 @@ class UV_HudVisorDraw : EventHandler
 	ui int styleTacticalOverlay_2;
 
 	ui bool translucentGlowStyle;
-	ui Color colorPartTop;
-	ui bool syncPartColors;
-	ui Color colorPartBottom;
-	ui Color colorPartCorners;
+	ui Color colorPieceTop;
+	ui bool syncPieceColors;
+	ui Color colorPieceBottom;
+	ui Color colorPieceCorners;
 	ui Color colorGlow;
 	ui Color baseColorGlow;
 	ui bool syncGlowGlassColors;
@@ -206,8 +213,8 @@ class UV_HudVisorDraw : EventHandler
 	ui Color baseColorArmorGrid;
 	ui int renderStyleArmorGrid;
 	
-	ui float alphaParts;
-	ui float baseAlphaParts;
+	ui float alphaPieces;
+	ui float baseAlphaPieces;
 	ui float baseAlphaGlow;
 	ui float alphaGlow;
 	ui float alphaGlass;
@@ -222,8 +229,8 @@ class UV_HudVisorDraw : EventHandler
 	ui float baseAlphaCracks;
 	ui float alphaBlood;
 	ui bool overrideAlphaBottom;
-	ui float alphaPartBottom;
-	ui float baseAlphaPartBottom;
+	ui float alphaPieceBottom;
+	ui float baseAlphaPieceBottom;
 	ui float alphaGlowBottom;
 	ui float baseAlphaGlowBottom;
 	ui float alphaGlassBottom;
@@ -270,12 +277,12 @@ class UV_HudVisorDraw : EventHandler
 	ui string cracksBasePath;
 	ui string CommonGraphicsPath;
 	
-	ui TextureID texPartTop;
-	ui TextureID texPartBottom;
-	ui TextureID texPartCornerLeft;
-	ui TextureID texPartCornerRight;
-	ui TextureID texPartTacticalMarkLeft;
-	ui TextureID texPartTacticalMarkRight;
+	ui TextureID texPieceTop;
+	ui TextureID texPieceBottom;
+	ui TextureID texPieceCornerLeft;
+	ui TextureID texPieceCornerRight;
+	ui TextureID texTacticalMarkLeft;
+	ui TextureID texTacticalMarkRight;
 	ui TextureID texGlowTacticalMarkLeft;
 	ui TextureID texGlowTacticalMarkRight;
 	ui TextureID texGlowTop;
@@ -868,12 +875,12 @@ class UV_HudVisorDraw : EventHandler
 		}
 		
 		if (showPieces) {
-			alphaParts = baseAlphaParts;
-			alphaPartBottom = baseAlphaPartBottom;
+			alphaPieces = baseAlphaPieces;
+			alphaPieceBottom = baseAlphaPieceBottom;
 			DrawPieces();
 		} else if (needsTextureWarmUp) {
-			alphaParts = 0;
-			alphaPartBottom = 0;
+			alphaPieces = 0;
+			alphaPieceBottom = 0;
 			DrawPieces();
 		}
 		
@@ -924,16 +931,16 @@ class UV_HudVisorDraw : EventHandler
 
 		translucentGlowStyle = Cvar.GetCvar("uvisor_translucent_glow_style", playerinf).GetBool();
 		
-		colorPartTop = Cvar.GetCvar("uvisor_color_part_top", playerinf).GetString();
-		syncPartColors = Cvar.GetCvar("uvisor_sync_part_colors", playerinf).GetBool();
-		colorPartBottom;
-		colorPartCorners;
-		if (syncPartColors) {
-			colorPartBottom = colorPartTop;
-			colorPartCorners = colorPartTop;
+		colorPieceTop = Cvar.GetCvar("uvisor_color_part_top", playerinf).GetString();
+		syncPieceColors = Cvar.GetCvar("uvisor_sync_part_colors", playerinf).GetBool();
+		colorPieceBottom;
+		colorPieceCorners;
+		if (syncPieceColors) {
+			colorPieceBottom = colorPieceTop;
+			colorPieceCorners = colorPieceTop;
 		} else {
-			colorPartBottom = Cvar.GetCvar("uvisor_color_part_bottom", playerinf).GetString();
-			colorPartCorners = Cvar.GetCvar("uvisor_color_part_corners", playerinf).GetString();
+			colorPieceBottom = Cvar.GetCvar("uvisor_color_part_bottom", playerinf).GetString();
+			colorPieceCorners = Cvar.GetCvar("uvisor_color_part_corners", playerinf).GetString();
 		}
 		
 		colorGlow = Cvar.GetCvar("uvisor_color_glow", playerinf).GetString();
@@ -952,8 +959,8 @@ class UV_HudVisorDraw : EventHandler
 		colorArmorGrid =  Cvar.GetCvar("uvisor_color_armor_grid", playerinf).GetString();
 		baseColorArmorGrid = colorArmorGrid;
 
-		alphaParts = Cvar.GetCvar("uvisor_alpha_parts", playerinf).GetFloat();
-		baseAlphaParts = alphaParts;
+		alphaPieces = Cvar.GetCvar("uvisor_alpha_parts", playerinf).GetFloat();
+		baseAlphaPieces = alphaPieces;
 		alphaGlow = Cvar.GetCvar("uvisor_alpha_glow", playerinf).GetFloat();
 		baseAlphaGlow = alphaGlow; // used for health < 0 "glitches"
 		alphaGlass = Cvar.GetCvar("uvisor_alpha_glass", playerinf).GetFloat();
@@ -968,8 +975,8 @@ class UV_HudVisorDraw : EventHandler
 		baseAlphaCracks = alphaCracks;
 		alphaBlood = Cvar.GetCvar("uvisor_alpha_blood", playerinf).GetFloat();
 		overrideAlphaBottom = Cvar.GetCvar("uvisor_override_alpha_bottom", playerinf).GetBool();
-		alphaPartBottom = Cvar.GetCvar("uvisor_alpha_part_bottom", playerinf).GetFloat();
-		baseAlphaPartBottom = alphaPartBottom;
+		alphaPieceBottom = Cvar.GetCvar("uvisor_alpha_part_bottom", playerinf).GetFloat();
+		baseAlphaPieceBottom = alphaPieceBottom;
 		alphaGlowBottom = Cvar.GetCvar("uvisor_alpha_glow_bottom", playerinf).GetFloat();
 		baseAlphaGlowBottom = alphaGlowBottom;
 		alphaGlassBottom = Cvar.GetCvar("uvisor_alpha_glass_bottom", playerinf).GetFloat();
@@ -1018,8 +1025,8 @@ class UV_HudVisorDraw : EventHandler
 		commonGraphicsPath = "graphics/uvisor/" .. texResPath .. "/Common/";
 		cracksBasePath = "graphics/uvisor/" .. texResPath .. "/Common/Cracks/";
 		
-		texPartTacticalMarkLeft = TexMan.CheckForTexture(commonGraphicsPath .. "Tactical_Marks/Part_Tactical_Mark_Left.png");
-		texPartTacticalMarkRight = TexMan.CheckForTexture(commonGraphicsPath .. "Tactical_Marks/Part_Tactical_Mark_Right.png");
+		texTacticalMarkLeft = TexMan.CheckForTexture(commonGraphicsPath .. "Tactical_Marks/Tactical_Mark_Left.png");
+		texTacticalMarkRight = TexMan.CheckForTexture(commonGraphicsPath .. "Tactical_Marks/Tactical_Mark_Right.png");
 		texGlowTacticalMarkLeft = TexMan.CheckForTexture(commonGraphicsPath .. "Tactical_Marks/Glow_Tactical_Mark_Left.png");
 		texGlowTacticalMarkRight = TexMan.CheckForTexture(commonGraphicsPath .. "Tactical_Marks/Glow_Tactical_Mark_Right.png");
 		String tacticalOverlay_1_Name = tacticalOverlayStyles[Clamp(styleTacticalOverlay_1, 0, tacticalOverlayStyles.Size() - 1)];
@@ -1039,10 +1046,10 @@ class UV_HudVisorDraw : EventHandler
 		String cornersStylePath = helmetGraphicsPath .. styleCorners;
 		String sideStylePath = helmetGraphicsPath .. styleSideGlass;
 		
-		texPartTop = TexMan.CheckForTexture(topStylePath .. "/Part_Top.png");
-		texPartBottom = TexMan.CheckForTexture(bottomStylePath .. "/Part_Bottom.png");
-		texPartCornerLeft = TexMan.CheckForTexture(cornersStylePath .. "/Part_Corner_Left.png");
-		texPartCornerRight = TexMan.CheckForTexture(cornersStylePath .. "/Part_Corner_Right.png");
+		texPieceTop = TexMan.CheckForTexture(topStylePath .. "/Piece_Top.png");
+		texPieceBottom = TexMan.CheckForTexture(bottomStylePath .. "/Piece_Bottom.png");
+		texPieceCornerLeft = TexMan.CheckForTexture(cornersStylePath .. "/Piece_Corner_Left.png");
+		texPieceCornerRight = TexMan.CheckForTexture(cornersStylePath .. "/Piece_Corner_Right.png");
 			
 		texGlowTop = TexMan.CheckForTexture(topStylePath .. "/Glow_Top.png");
 		texGlowBottom = TexMan.CheckForTexture(bottomStylePath .. "/Glow_Bottom.png");
@@ -1278,7 +1285,7 @@ class UV_HudVisorDraw : EventHandler
 		}
 		if (showTacticalMarks) {
 			int w, h;
-			[w, h] = TexMan.getSize(texPartTacticalMarkLeft);
+			[w, h] = TexMan.getSize(texTacticalMarkLeft);
 			float widthScaleMarks = scaleFactorHeight / scaleFactorWidth; // to prevent width scale of the marks in DrawHelmetTextureCustom()
 			if (showGlow) {
 				DrawHelmetTextureCustom(
@@ -1351,15 +1358,15 @@ class UV_HudVisorDraw : EventHandler
 	}
 	
 	ui void DrawPieces() {
-		Color texColorTop = BlendColorWithEnvironmentAndPowerups(colorPartTop, UV_HudVisorDraw.PART_TOP);
+		Color texColorTop = BlendColorWithEnvironmentAndPowerups(colorPieceTop, UV_HudVisorDraw.PIECE_TOP);
 		if (showTacticalMarks) {
 			int w, h;
-			[w, h] = TexMan.getSize(texPartTacticalMarkLeft);
+			[w, h] = TexMan.getSize(texTacticalMarkLeft);
 			float widthScaleMarks = scaleFactorHeight / scaleFactorWidth; // to prevent width scale of the marks in DrawHelmetTextureCustom()
 			if (showPieces) {
 				DrawHelmetTextureCustom(
 					UV_HudVisorDraw.GLASS,
-					texPartTacticalMarkLeft,
+					texTacticalMarkLeft,
 					UV_HudVisorDraw.TOP_LEFT,
 					texColorTop,
 					offsetX: -MaxSwayX, // no need to reposition lines when sway is enabled
@@ -1368,7 +1375,7 @@ class UV_HudVisorDraw : EventHandler
 				);
 				DrawHelmetTextureCustom(
 					UV_HudVisorDraw.GLASS,
-					texPartTacticalMarkRight,
+					texTacticalMarkRight,
 					UV_HudVisorDraw.TOP_RIGHT,
 					texColorTop,
 					offsetX: -MaxSwayX,
@@ -1377,32 +1384,32 @@ class UV_HudVisorDraw : EventHandler
 				);
 			}
 		}
-		if (separateTogglesFlags & UV_ShowPartTop && styleTop != "plain_glass" && styleTop != "none") {
+		if (separateTogglesFlags & UV_ShowPieceTop && styleTop != "plain_glass" && styleTop != "none") {
 			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.PART_TOP,
-				texPartTop, 
+				UV_HudVisorDraw.PIECE_TOP,
+				texPieceTop, 
 				UV_HudVisorDraw.TOP_MIDDLE,
 				texColorTop,
 				offsetY: offsetTop
 			);
 		}
-		if (separateTogglesFlags & UV_ShowPartBottom && styleBottom != "plain_glass" && styleBottom != "none") {
-			Color texColorBottom = BlendColorWithEnvironmentAndPowerups(colorPartBottom, UV_HudVisorDraw.PART_BOTTOM);
+		if (separateTogglesFlags & UV_ShowPieceBottom && styleBottom != "plain_glass" && styleBottom != "none") {
+			Color texColorBottom = BlendColorWithEnvironmentAndPowerups(colorPieceBottom, UV_HudVisorDraw.PIECE_BOTTOM);
 			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.PART_BOTTOM,
-				texPartBottom, 
+				UV_HudVisorDraw.PIECE_BOTTOM,
+				texPieceBottom, 
 				UV_HudVisorDraw.BOTTOM_MIDDLE,
 				texColorBottom,
 				offsetY: offsetBottom,
 				optionalWidthScale: widthScaleBottom,
-				alphaOverride: overrideAlphaBottom ? alphaPartBottom : alphaParts
+				alphaOverride: overrideAlphaBottom ? alphaPieceBottom : alphaPieces
 			);
 		}
-		if (separateTogglesFlags & UV_ShowPartCorners && styleCorners != "none") {
-			Color texColorCorners = BlendColorWithEnvironmentAndPowerups(colorPartCorners, UV_HudVisorDraw.PART_CORNER);
+		if (separateTogglesFlags & UV_ShowPieceCorners && styleCorners != "none") {
+			Color texColorCorners = BlendColorWithEnvironmentAndPowerups(colorPieceCorners, UV_HudVisorDraw.PIECE_CORNER);
 			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.PART_CORNER,
-				texPartCornerLeft, 
+				UV_HudVisorDraw.PIECE_CORNER,
+				texPieceCornerLeft, 
 				UV_HudVisorDraw.BOTTOM_LEFT,
 				texColorCorners,
 				offsetX: offsetCornersX,
@@ -1410,8 +1417,8 @@ class UV_HudVisorDraw : EventHandler
 				optionalWidthScale: widthScaleCorners
 			);
 			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.PART_CORNER,
-				texPartCornerRight, 
+				UV_HudVisorDraw.PIECE_CORNER,
+				texPieceCornerRight, 
 				UV_HudVisorDraw.BOTTOM_RIGHT,
 				texColorCorners,
 				offsetX: offsetCornersX,
@@ -1506,7 +1513,7 @@ class UV_HudVisorDraw : EventHandler
     }
 	
 	ui void DrawHelmetTextureCustom(
-				UV_TextureTypes texType, // part, glow, glass - affects color, alpha, render style
+				UV_TextureTypes texType, // piece, glow, glass - affects color, alpha, render style
 				TextureID texture, 
 				ScreenAnchors anchor,
 				Color texColor,
@@ -1544,14 +1551,14 @@ class UV_HudVisorDraw : EventHandler
 		int texRenderStyle = STYLE_Translucent; // Default style to use alpha level
 		float texAlpha = 1.0;
 		switch (texType) {
-			case PART_TOP: // Separate parts with separate colors
-				texAlpha = alphaParts;
+			case PIECE_TOP: // Separate pieces with separate colors
+				texAlpha = alphaPieces;
 				break;
-			case PART_BOTTOM:
-				texAlpha = alphaPartBottom;
+			case PIECE_BOTTOM:
+				texAlpha = alphaPieceBottom;
 				break;
-			case PART_CORNER:
-				texAlpha = alphaParts;
+			case PIECE_CORNER:
+				texAlpha = alphaPieces;
 				break;
 			case GLOW:
 				texAlpha = alphaGlow;
