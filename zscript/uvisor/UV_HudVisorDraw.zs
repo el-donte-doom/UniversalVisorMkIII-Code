@@ -3412,19 +3412,22 @@ class UV_HudVisorDraw : EventHandler
 				else
 					triangle = 4 * t - 4;
 				double amplitude = 0.8;
-				
-				// -amplitude .. +amplitude
-				// Basically it's horizontal sway when moving forwards/backwards and vertical when moving left/right
+
+				// Horizontal sway when moving forwards/backwards
 				double baseBobSway = triangle * amplitude * 0.7;
 				baseBobSway *= MovementSwayMultBob;
 
-				// V‑shape: at baseBobSway 0: -0.8, at baseBobSway +-0.8: +0.8
-				// Basically it's vertical sway (small) when moving forwards/backwards and horizontal (small) when moving left/right
+				// V‑shape: lowest when the triangle is at 0, higher toward its peaks
+				// Fast/small sway for vertical sway when moving forwards/backwards and horizontal sway when moving sideways
 				double crossBobSway = (2 * abs(baseBobSway) - amplitude) * 0.9;
 				crossBobSway *= MovementSwayMultBob;
+
+				// Centered version of the same V-shape (zero mean) for sideways vertical to keep symmetric left/right
+				double centeredCrossBobSway = (2 * abs(baseBobSway) - amplitude * 0.7 * MovementSwayMultBob) * 0.9;
+				centeredCrossBobSway *= MovementSwayMultBob;
 				
 				rawSwayX += baseBobSway * relVel.x;
-				rawSwayY += baseBobSway * relVel.y;
+				rawSwayY += centeredCrossBobSway * relVel.y;
 
 				rawSwayY += crossBobSway * relVel.x;
 				rawSwayX += crossBobSway * relVel.y;
