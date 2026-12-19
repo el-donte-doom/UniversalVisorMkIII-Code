@@ -1873,7 +1873,7 @@ class UV_HudVisorDraw : EventHandler
 		if (blendColormap && texType > -1
 				&& texType != UV_HudVisorDraw.ARMOR_GRID
 				&& texType != UV_HudVisorDraw.SCREEN_WIPER) {
-			newColor = UV_SmallUtils.BlendColors(originalColor, newColor, 0.2);
+			newColor = UV_SmallUtils.BlendColors(originalColor, newColor, 0.15);
 		}
 		return newColor;
 	}
@@ -2713,7 +2713,7 @@ class UV_HudVisorDraw : EventHandler
 		// Night Vision Pack
 		if (globals.isNightVisionPackLoaded && nightVisionOn) {
 			if (lastColormappedPowerup == 'NVNightVision') {
-				SetColormapState(0, 1, 0, 0, 35, 0, false, true);
+				SetColormapState(0, 1, 0, 0, 20, 0, false, true);
 			} else if (lastColormappedPowerup == 'NVNightVisionProto') {
 				SetColormapState(0, 1, 1, 0, 20, 20, false, true);
 			} else if (lastColormappedPowerup == 'NVNightVisionGoldMap') {
@@ -2721,7 +2721,7 @@ class UV_HudVisorDraw : EventHandler
 			} else if (lastColormappedPowerup == 'NVNightVisionGreenMap') {
 				SetColormapState(1, 1, 1, 30, 40, 10, false, true);
 			} else if (lastColormappedPowerup == 'NVNightVisionRedMap') {
-				SetColormapState(1, 0.3, 0.3, 50, 0, 0, false, true);
+				SetColormapState(1, 0.3, 0.3, 55, 0, 0, false, true);
 			} else if (lastColormappedPowerup == 'NVNightVisionWhite') {
 				SetColormapState(1, 1, 1, 20, 20, 20, false, true);
 			}
