@@ -137,6 +137,9 @@ OptionMenu "UV_MENU_STYLE" {
 	Title "$UVISOR_MENU_STYLE_INNER"
 	
 	StaticText " "
+	Option "$UVISOR_PREVIEW_NO_OFFSETS", "uvisor_preview_no_offsets", "OnOff"
+	UV_Tooltip "$UVISOR_PREVIEW_NO_OFFSETS_TIP"
+	StaticText " "
 	UV_StyleSelector "$UVISOR_TOP_PART", "uvisor_style_helmet_top"
 	StaticText " "
 	UV_StyleSelector "$UVISOR_BOTTOM_MIDDLE_PART", "uvisor_style_helmet_bottom"

@@ -279,6 +279,7 @@ class UV_PresetHandler : StaticEventHandler
 // 		addCVarData('uvisor_tex_res');
 		addCVarData('uvisor_main_visual_flags');
 // 		addCVarData('uvisor_main_gameplay_flags');
+// 		addCVarData('uvisor_preview_no_offsets');
 		addCVarData('uvisor_style_helmet_top');
 		addCVarData('uvisor_style_helmet_bottom');
 		addCVarData('uvisor_style_helmet_corners');

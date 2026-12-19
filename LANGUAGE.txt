@@ -68,6 +68,8 @@ UVISOR_USER_PRESET_ACTIONS_SUBTITLE = "----- Load User Preset / Overwrite / Dele
 // Style Options
 UVISOR_MENU_STYLE = "Style Options";
 UVISOR_MENU_STYLE_INNER = "\nStyle Options";
+UVISOR_PREVIEW_NO_OFFSETS = "Preview Without Offsets \cbℹ\c-";
+UVISOR_PREVIEW_NO_OFFSETS_TIP = "While this submenu is opened, helmet pieces are drawn without their offsets (configured in 'Offsets, Scale' submenu) so that every style is fully visible. Doesn't affect offsets added by Max Horizontal and Vertical Sway ('Swaying and Shaking' submenu)";
 UVISOR_TOP_PART = "Top Part";
 UVISOR_BOTTOM_MIDDLE_PART = "Bottom Middle Part";
 UVISOR_BOTTOM_CORNERS_PART = "Bottom Corners Part";
@@ -411,6 +413,8 @@ UVISOR_USER_PRESET_ACTIONS_SUBTITLE = "----- Загрузить Пользова
 // Style Options
 UVISOR_MENU_STYLE = "Настройки Стиля";
 UVISOR_MENU_STYLE_INNER = "\nНастройки Стиля";
+UVISOR_PREVIEW_NO_OFFSETS = "Предпросмотр Без Сдвигов \cbℹ\c-";
+UVISOR_PREVIEW_NO_OFFSETS_TIP = "Пока это меню открыто, части шлема рисуются без сдвигов (заданных в подменю 'Сдвиги, Масштаб'), чтобы каждый стиль был полностью виден. Не затрагивает сдвиги, добавленные макс. гориз. и верт. покачиванием (подменю 'Покачивание и Тряска Шлема')";
 UVISOR_TOP_PART = "Верхняя Часть";
 UVISOR_BOTTOM_MIDDLE_PART = "Нижняя Средняя Часть";
 UVISOR_BOTTOM_CORNERS_PART = "Нижние Углы";

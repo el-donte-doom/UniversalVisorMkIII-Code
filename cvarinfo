@@ -17,6 +17,7 @@ nosave noarchive string __uvisor_save_preset_name = "";
 
 
 // Style Options
+nosave bool uvisor_preview_no_offsets = true;
 nosave string uvisor_style_helmet_top = "classic";
 nosave string uvisor_style_helmet_bottom = "classic";
 nosave string uvisor_style_helmet_corners = "classic";
