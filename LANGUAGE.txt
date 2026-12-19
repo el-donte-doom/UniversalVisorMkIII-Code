@@ -179,7 +179,7 @@ UVISOR_AUTO_HIDE_CORNERS = "Auto Hide Part of Corners \cbℹ\c-";
 UVISOR_GLOW_GLASS = "Glow and Glass";
 UVISOR_SCREENSIZE_CORNERS = "Display Size to Auto Hide at \cbℹ\c-";
 UVISOR_AUTO_HIDE_CORNERS_TIP = "Useful for semi-transparent HUDs like HXRTC";
-UVISOR_SCREENSIZE_TIP = "Display Size is selected in ZDoom Display Options or with hotkeys";
+UVISOR_SCREENSIZE_TIP = "Display size (screen size) is selected in ZDoom Display Options or with hotkeys";
 UVISOR_RELATED_ZDOOM_OPTIONS = "Related ZDoom options:";
 
 
