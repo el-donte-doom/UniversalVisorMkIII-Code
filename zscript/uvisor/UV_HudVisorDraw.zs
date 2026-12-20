@@ -340,7 +340,6 @@ class UV_HudVisorDraw : EventHandler
 	name NVNightVisionInverseMapClass;
 	name PB_HelmetAnimClass;
 	name invulnerableClass;
-	name nightVisionClass;
 	name PB_SpeedPowerupClass;
 	name PB_QuadDamagePowerupClass;
 	Array<Color> powerupBlendColors;
@@ -2454,11 +2453,6 @@ class UV_HudVisorDraw : EventHandler
 		} else {
 			invulnerableClass = 'PowerInvulnerable';
 		}
-		if (globals.isDD_Loaded) {
-			nightVisionClass = 'PowerNightVisionMode';
-		} else {
-			nightVisionClass = 'PowerLightamp';
-		}
 		while (invItem != null) {
 			name itemClass = invItem.GetClassName();
 			if (invItem is 'Powerup') {
@@ -2476,7 +2470,7 @@ class UV_HudVisorDraw : EventHandler
 				} else if (invItem is "PowerInvisibility") {
 					invisEffectOn = true; 
 					// for some reason invis isBlinking() isn't really synced with visual blinking, so not using blink check for it
-				} else if (invItem is nightVisionClass) { // Night vision
+				} else if (IsItemNightVision(invItem)) {
 					nightVisionOn = true;
 					if (invItem is PB_NightVisionClass) {
 						PB_NightVisionOn = true;
@@ -2491,7 +2485,7 @@ class UV_HudVisorDraw : EventHandler
 						}
 					}
 				}
-				if ((powerupColorsMode == 0 || (powerupColorsMode == 1 && invItem is nightVisionClass)) 
+				if ((powerupColorsMode == 0 || (powerupColorsMode == 1 && IsItemNightVision(invItem)))
 						&& (!pow.isBlinking() || pow is 'PowerStrength')) { // berserk isBlinking isn't synced with visuals for some reason
 					if (pow.GetBlend()) { // Powerup.Color actor property
 						if (invItem is 'PowerIronfeet') {
@@ -2536,7 +2530,12 @@ class UV_HudVisorDraw : EventHandler
 			machineGunEnterLeaveTicker--;
 		}
 	}
-
+	
+	bool IsItemNightVision(Inventory invItem) {
+		name DD_NightVisionClass = 'PowerNightVisionMode';
+		return invItem is 'PowerLightamp' || (globals.isDD_Loaded && invItem is DD_NightVisionClass);
+	}
+	
 	void UpdateLightState(Vector3 point, double playerViewYaw, double playerViewPitch) {
 		prevCombinedBrightnessScale = combinedBrightnessScale;
 		prevCombinedFullColorScale = combinedFullColorScale;

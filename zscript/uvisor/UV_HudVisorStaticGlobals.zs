@@ -83,6 +83,7 @@ class UV_HudVisorStaticGlobals: StaticEventHandler {
 // 		console.printf("isBeautifulDoomLoaded: " .. isBeautifulDoomLoaded);
 // 		console.printf("isHellriderLoaded: " .. isHellriderLoaded);
 // 		console.printf("isHellriderVengefulLoaded: " .. isHellriderVengefulLoaded);
+// 		console.printf("isNightVisionPackLoaded: " .. isNightVisionPackLoaded);
 	}
 	
 	void SetDefaultBloodSaturationMultiplier() {
