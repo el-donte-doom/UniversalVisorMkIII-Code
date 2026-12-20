@@ -42,7 +42,7 @@ class UV_HudVisorDraw : EventHandler
 	bool isLastPowerupColomapped;
 	bool isKnownColormapActive;
 	bool applyColormapToGlow;
-	bool blendColormap;
+	bool blendColormapWithHelmetParts;
 	Vector3 colormapMultRGB;
 	Vector3 colormapAddRGB;
 	Color combPlayerBlendAndPowerupBlendColor;
@@ -1864,13 +1864,13 @@ class UV_HudVisorDraw : EventHandler
 		if (texType == UV_HudVisorDraw.GLOW && !applyColormapToGlow) {
 			return originalColor;
 		}
-		int grayscale = UV_SmallUtils.CalculateGrayscaleAmount(originalColor);
-		int r = Clamp(int(grayscale * colormapMultRGB.X + colormapAddRGB.X), 0, 255);
-		int g = Clamp(int(grayscale * colormapMultRGB.Y + colormapAddRGB.Y), 0, 255);
-		int b = Clamp(int(grayscale * colormapMultRGB.Z + colormapAddRGB.Z), 0, 255);
+		double intensity = (originalColor.r * 77.0 + originalColor.g * 143.0 + originalColor.b * 37.0) / 256.0; // UZD palette.cpp
+		int r = Clamp(int(intensity * colormapMultRGB.X + colormapAddRGB.X), 0, 255);
+		int g = Clamp(int(intensity * colormapMultRGB.Y + colormapAddRGB.Y), 0, 255);
+		int b = Clamp(int(intensity * colormapMultRGB.Z + colormapAddRGB.Z), 0, 255);
 		Color newColor = Color(255, r, g, b);
 		// Simulate light reflection for helmet parts except armor grid and wiper (we don't get to this line with glow)
-		if (blendColormap && texType > -1
+		if (blendColormapWithHelmetParts && texType > -1
 				&& texType != UV_HudVisorDraw.ARMOR_GRID
 				&& texType != UV_HudVisorDraw.SCREEN_WIPER) {
 			newColor = UV_SmallUtils.BlendColors(originalColor, newColor, 0.15);
@@ -2536,7 +2536,7 @@ class UV_HudVisorDraw : EventHandler
 			machineGunEnterLeaveTicker--;
 		}
 	}
-	
+
 	void UpdateLightState(Vector3 point, double playerViewYaw, double playerViewPitch) {
 		prevCombinedBrightnessScale = combinedBrightnessScale;
 		prevCombinedFullColorScale = combinedFullColorScale;
@@ -2694,18 +2694,18 @@ class UV_HudVisorDraw : EventHandler
 	void UpdateColormappedPowerupState() {
 		isKnownColormapActive = false;
 		applyColormapToGlow = false; // PowerInvulnerable, etc. applies even to glow
-		blendColormap = false; // to blend actual helmet metal pieces with night vision colors
+		blendColormapWithHelmetParts = false; // to blend actual helmet metal pieces with night vision colors
 		if (!isActiveColormap) {
 			return;
 		}
 		
 		if (lastColormappedPowerup == 'PowerInvulnerable') {
 			if (globals.isBDv21v22_Loaded) {
-				SetColormapState(1, 1, 1, 0, 0, 0, true, false);
+				SetColormapState(0, 0, 0, 1, 1, 1, true, false);
 			} else if (globals.isHellriderLoaded) {
-				SetColormapState(1.225, 0.875, 3.5, 0, 0, 0, true, false);
+				SetColormapState(0, 0, 0, 0.7, 0.5, 8.0, true, false);
 			} else if (globals.isHellriderVengefulLoaded) {
-				SetColormapState(0, 1, 1, 10, 65, 10, true, false);
+				SetColormapState(0, 0, 0, 0, 100.0, 0.9, true, false);
 			}
 			if (isKnownColormapActive) return;
 		}
@@ -2713,35 +2713,40 @@ class UV_HudVisorDraw : EventHandler
 		// Night Vision Pack
 		if (globals.isNightVisionPackLoaded && nightVisionOn) {
 			if (lastColormappedPowerup == 'NVNightVision') {
-				SetColormapState(0, 1, 0, 0, 20, 0, false, true);
+				SetColormapState(0, 0, 0, 0, 1, 0, false, true);
 			} else if (lastColormappedPowerup == 'NVNightVisionProto') {
-				SetColormapState(0, 1, 1, 0, 20, 20, false, true);
+				SetColormapState(0, 0, 0, 0, 1, 1, false, true);
 			} else if (lastColormappedPowerup == 'NVNightVisionGoldMap') {
-				SetColormapState(1, 1, 0, 55, 10, 0, false, true);
+				SetColormapState(0, 0, 0, 1.5, 0.75, 0, false, true); // Powerup.Color "GoldMap"
 			} else if (lastColormappedPowerup == 'NVNightVisionGreenMap') {
-				SetColormapState(1, 1, 1, 30, 40, 10, false, true);
+				SetColormapState(0, 0, 0, 1.25, 1.5, 1, false, true); // Powerup.Color "GreenMap"
 			} else if (lastColormappedPowerup == 'NVNightVisionRedMap') {
-				SetColormapState(1, 0.3, 0.3, 55, 0, 0, false, true);
+				SetColormapState(0, 0, 0, 1.5, 0, 0, false, true); // Powerup.Color "RedMap"
 			} else if (lastColormappedPowerup == 'NVNightVisionWhite') {
-				SetColormapState(1, 1, 1, 20, 20, 20, false, true);
+				SetColormapState(0, 0, 0, 1.08, 1.08, 1.08, false, true); // 1.0 seems a bit too dark
 			}
 		}
 
 		if (globals.isDD_Loaded && lastColormappedPowerup == 'PowerNightVisionMode') {
-			SetColormapState(0, 1, 0, 0, 35, 0, false, true);
+			SetColormapState(0, 0, 0, 0.25, 1.0, 0.25, false, true); // Powerup.Colormap 0.0, 0.0, 0.0, 0.25, 1.0, 0.25
 		}
 	}
 
-	// Still better than comparing colormapped powerup names in ui context
-	// Values passed here were mostly found by trial and error and eyes
-	void SetColormapState(double mR, double mG, double mB,
-						  int aR, int aG, int aB,
+	// Values are from Powerup.Colormap: rgb source, then rgb destination. If only 3 params, then source is 0,0,0
+	void SetColormapState(double r1, double g1, double b1,
+						  double r2, double g2, double b2,
 						  bool applyToGlow, bool applyBlend) {
+		r1 = clamp(r1, 0.0, 2.0);
+		g1 = clamp(g1, 0.0, 2.0);
+		b1 = clamp(b1, 0.0, 2.0);
+		r2 = clamp(r2, 0.0, 2.0);
+		g2 = clamp(g2, 0.0, 2.0);
+		b2 = clamp(b2, 0.0, 2.0);
 		isKnownColormapActive = true;
 		applyColormapToGlow = applyToGlow;
-		blendColormap = applyBlend;
-		colormapMultRGB = (mR, mG, mB);
-		colormapAddRGB = (aR, aG, aB);
+		blendColormapWithHelmetParts = applyBlend;
+		colormapMultRGB = (r2 - r1, g2 - g1, b2 - b1);
+		colormapAddRGB = (r1 * 255.0, g1 * 255.0, b1 * 255.0);
 	}
 	
 	bool IsDemonPlayerFlag(Inventory invItem) {
