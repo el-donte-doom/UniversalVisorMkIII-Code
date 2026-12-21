@@ -33,16 +33,16 @@ class UV_HudVisorDraw : EventHandler
 	bool radSuitOn;
 	bool nightVisionOn;
 	bool PB_NightVisionOn;
-	bool NV_PackInverseMapOn;
+	bool isNV_PackInverseMapOn;
 	bool invulnerabilityOn;
-	bool isVanillaInvulernabilityOn;
+	bool isPowerupInverseMapOn;
 	name lastColormappedPowerup;
 	bool isActiveColormap;
 	Color radsuitColor;
 	bool isLastPowerupColomapped;
 	bool isKnownColormapActive;
 	bool applyColormapToGlow;
-	bool blendColormapWithHelmetParts;
+	bool lessColormapOnHelmetParts;
 	Vector3 colormapMultRGB;
 	Vector3 colormapAddRGB;
 	Color combPlayerBlendAndPowerupBlendColor;
@@ -342,6 +342,7 @@ class UV_HudVisorDraw : EventHandler
 	name invulnerableClass;
 	name PB_SpeedPowerupClass;
 	name PB_QuadDamagePowerupClass;
+	name D_DeluxeTimeFreezeIronFeet;
 	Array<Color> powerupBlendColors;
 	static const name isDemonPlayerFlags[] = {
 		'isDemonPlayer', // using only this one isn't reliable cause it's not set if two nearby demon powerups picked up very quickly
@@ -1753,9 +1754,9 @@ class UV_HudVisorDraw : EventHandler
 	}
 	
 	ui bool ShouldUseStencilStyle(UV_TextureTypes texType = -1) {
-		return (isVanillaInvulernabilityOn && powerupColorsMode == 0)
+		return (isPowerupInverseMapOn && powerupColorsMode == 0)
 			|| 
-			(NV_PackInverseMapOn 
+			(isNV_PackInverseMapOn 
 				&& !isLastPowerupColomapped 
 				&& (texType == -1 || texType == UV_HudVisorDraw.ARMOR_GRID || texType == UV_HudVisorDraw.SCREEN_WIPER) // grid, blood, wiper
 			);
@@ -1868,8 +1869,8 @@ class UV_HudVisorDraw : EventHandler
 		int g = Clamp(int(intensity * colormapMultRGB.Y + colormapAddRGB.Y), 0, 255);
 		int b = Clamp(int(intensity * colormapMultRGB.Z + colormapAddRGB.Z), 0, 255);
 		Color newColor = Color(255, r, g, b);
-		// Simulate light reflection for helmet parts except armor grid and wiper (we don't get to this line with glow)
-		if (blendColormapWithHelmetParts && texType > -1
+		// Simulate light reflection for helmet parts except armor grid and wiper (and glow, but we don't get to this line with it)
+		if (lessColormapOnHelmetParts && texType > -1
 				&& texType != UV_HudVisorDraw.ARMOR_GRID
 				&& texType != UV_HudVisorDraw.SCREEN_WIPER) {
 			newColor = UV_SmallUtils.BlendColors(originalColor, newColor, 0.15);
@@ -1972,6 +1973,7 @@ class UV_HudVisorDraw : EventHandler
         PB_HelmetAnimClass = 'DoingHelmetAnim';
         PB_SpeedPowerupClass = 'PB_PowerSpeed';
         PB_QuadDamagePowerupClass = 'PB_PowerDoomDamage';
+		D_DeluxeTimeFreezeIronFeet = 'TimeFreezeIronFeet';
 	}
 	
 	override void WorldTick() {
@@ -2435,9 +2437,9 @@ class UV_HudVisorDraw : EventHandler
 		radSuitOn = false;
 		nightVisionOn = false;
 		PB_NightVisionOn = false;
-		NV_PackInverseMapOn = false;
+		isNV_PackInverseMapOn = false;
 		invulnerabilityOn = false;
-		isVanillaInvulernabilityOn = false;
+		isPowerupInverseMapOn = false;
 		isDemonPlayer = false;
 		inMachineGun = false;
 		inVehicle = false;
@@ -2459,15 +2461,17 @@ class UV_HudVisorDraw : EventHandler
 				isLastPowerupColomapped = false;
 				Powerup pow = Powerup(invItem);
 				if (globals.isNightVisionPackLoaded && itemClass == NVNightVisionInverseMapClass) {
-					NV_PackInverseMapOn = true; 
+					isNV_PackInverseMapOn = true; 
 				} else if (invItem is invulnerableClass && !pow.isBlinking()) {
 					invulnerabilityOn = true;
 					if (!pow.Colormap && !pow.GetBlend() && !globals.isPB_Loaded) {
-						isVanillaInvulernabilityOn = true;
+						isPowerupInverseMapOn = true;
 					}
-				} else if (invItem is "PowerIronfeet") { // Radsuits
+				} else if (globals.isDoomDeluxeLoaded && invItem is D_DeluxeTimeFreezeIronFeet) {
+					isPowerupInverseMapOn = true;
+				} else if (invItem is 'PowerIronfeet') { // Radsuits
 					radSuitOn = true;
-				} else if (invItem is "PowerInvisibility") {
+				} else if (invItem is 'PowerInvisibility') {
 					invisEffectOn = true; 
 					// for some reason invis isBlinking() isn't really synced with visual blinking, so not using blink check for it
 				} else if (IsItemNightVision(invItem)) {
@@ -2693,7 +2697,7 @@ class UV_HudVisorDraw : EventHandler
 	void UpdateColormappedPowerupState() {
 		isKnownColormapActive = false;
 		applyColormapToGlow = false; // PowerInvulnerable, etc. applies even to glow
-		blendColormapWithHelmetParts = false; // to blend actual helmet metal pieces with night vision colors
+		lessColormapOnHelmetParts = false; // to blend actual helmet metal pieces with night vision colors
 		if (!isActiveColormap) {
 			return;
 		}
@@ -2727,14 +2731,40 @@ class UV_HudVisorDraw : EventHandler
 		}
 
 		if (globals.isDD_Loaded && lastColormappedPowerup == 'PowerNightVisionMode') {
-			SetColormapState(0, 0, 0, 0.25, 1.0, 0.25, false, true); // Powerup.Colormap 0.0, 0.0, 0.0, 0.25, 1.0, 0.25
+			SetColormapState(0, 0, 0, 0.25, 1.0, 0.25, false, true);
+		}
+		if (globals.isDoomDeluxeLoaded) {
+			if (lastColormappedPowerup == 'VR_InvulnerabilitySphere') {
+				SetColormapState(0.1, 0.1, 0.0, 1.0, 1.0, 0.0, true, false);
+			} else if (lastColormappedPowerup == 'VR_PowerReflectiveInvulnerable') {
+				SetColormapState(0.1, 0.1, 0.0, 1.0, 1.0, 0.0, true, false);
+			} else if (lastColormappedPowerup == 'VR_SalvationInvul') {
+				SetColormapState(0, 0, 0, 1.0, 1.0, 0.0, true, false);
+			} else if (lastColormappedPowerup == 'PowerTimeFreezer') {
+				SetColormapState(1.0, 1.0, 1.0, 0.1, 0.1, 0.1, true, false);
+			} else if (lastColormappedPowerup == 'CustomTimeSlowener') {
+				SetColormapState(0.1, 0.1, 0.1, 1.0, 1.0, 1.0, true, false);
+			} else if (lastColormappedPowerup == 'PowerDamage') {
+				SetColormapState(0.1, 0.0, 0.1, 1.0, 0.0, 1.0, true, false);
+			} else if (lastColormappedPowerup == 'PowerHalfDamage') {
+				SetColormapState(0.1, 0.1, 0.0, 0.7, 0.8, 0.0, true, false);
+			} else if (lastColormappedPowerup == 'PowerSpeed') {
+				SetColormapState(0.11, 0.0, 0.0, 1.0, 0.1, 0.1, true, false);
+			} else if (lastColormappedPowerup == 'PowerFrightener') {
+				SetColormapState(0.0, 0.1, 0.11, 0.0, 0.9, 1.0, true, false);
+			} else if (lastColormappedPowerup == 'MastermindTimeSlowOverlay') {
+				SetColormapState(0, 0, 0, 1.0, 1.0, 1.0, true, false);
+			}
+		}
+		if (globals.isBoltgunZDoomLoaded && lastColormappedPowerup == 'PowerBGPreysight') {
+			SetColormapState(0, 0, 0, 1.220, 0.330, 0.330, false, true);
 		}
 	}
 
 	// Values are from Powerup.Colormap: rgb source, then rgb destination. If only 3 params, then source is 0,0,0
 	void SetColormapState(double r1, double g1, double b1,
 						  double r2, double g2, double b2,
-						  bool applyToGlow, bool applyBlend) {
+						  bool applyToGlow, bool lessOnHelmet) {
 		r1 = clamp(r1, 0.0, 2.0);
 		g1 = clamp(g1, 0.0, 2.0);
 		b1 = clamp(b1, 0.0, 2.0);
@@ -2743,7 +2773,7 @@ class UV_HudVisorDraw : EventHandler
 		b2 = clamp(b2, 0.0, 2.0);
 		isKnownColormapActive = true;
 		applyColormapToGlow = applyToGlow;
-		blendColormapWithHelmetParts = applyBlend;
+		lessColormapOnHelmetParts = lessOnHelmet;
 		colormapMultRGB = (r2 - r1, g2 - g1, b2 - b1);
 		colormapAddRGB = (r1 * 255.0, g1 * 255.0, b1 * 255.0);
 	}

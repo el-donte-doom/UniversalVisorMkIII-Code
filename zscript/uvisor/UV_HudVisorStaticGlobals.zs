@@ -12,6 +12,8 @@ class UV_HudVisorStaticGlobals: StaticEventHandler {
 	bool isBD64_Loaded;
 	bool isHellriderLoaded;
 	bool isHellriderVengefulLoaded;
+	bool isDoomDeluxeLoaded;
+	bool isBoltgunZDoomLoaded;
 	bool isNightVisionPackLoaded;
 	
 	double bloodDefaultSaturationMultiplier;
@@ -83,6 +85,8 @@ class UV_HudVisorStaticGlobals: StaticEventHandler {
 // 		console.printf("isBeautifulDoomLoaded: " .. isBeautifulDoomLoaded);
 // 		console.printf("isHellriderLoaded: " .. isHellriderLoaded);
 // 		console.printf("isHellriderVengefulLoaded: " .. isHellriderVengefulLoaded);
+// 		console.printf("isDoomDeluxeLoaded: " .. isDoomDeluxeLoaded);
+// 		console.printf("isBoltgunZDoomLoaded: " .. isBoltgunZDoomLoaded);
 // 		console.printf("isNightVisionPackLoaded: " .. isNightVisionPackLoaded);
 	}
 	
@@ -117,6 +121,9 @@ class UV_HudVisorStaticGlobals: StaticEventHandler {
 			
 			name HellriderVengefulActorName = 'HR_Maskofliterally';
 			Class<Actor> HellriderVengefulActorClass = HellriderVengefulActorName;
+						
+			name isBoltgunZDoomActorName = 'BG_BoltMag';
+			Class<Actor> isBoltgunZDoomActorClass = isBoltgunZDoomActorName;
 			
 			if (playerClassName == 'PB_PlayerPrawn' || playerClassName == 'PBXCore_Player' || PB_ActorClass) {
 				isPB_Loaded = true;
@@ -134,6 +141,10 @@ class UV_HudVisorStaticGlobals: StaticEventHandler {
 				isHellriderLoaded = true;
 			} else if (HellriderVengefulActorClass) {
 				isHellriderVengefulLoaded = true;
+			} else if (playerClassName == 'PerkDPlayer') {
+				isDoomDeluxeLoaded = true;
+			} else if (isBoltgunZDoomActorClass) {
+				isBoltgunZDoomLoaded = true;
 			}
 		}
 	}
