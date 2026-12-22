@@ -2733,6 +2733,7 @@ class UV_HudVisorDraw : EventHandler
 			} else if (lastColormappedPowerup == 'NVNightVisionWhite') {
 				SetColormapState(0, 0, 0, 1.08, 1.08, 1.08, false, true); // 1.0 seems a bit too dark
 			}
+			if (isKnownColormapActive) return;
 		}
 
 		if (globals.isDD_Loaded && lastColormappedPowerup == 'PowerNightVisionMode') {
