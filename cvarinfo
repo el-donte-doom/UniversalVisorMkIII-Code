@@ -39,8 +39,8 @@ nosave bool uvisor_translucent_glow_style = false;
 nosave bool uvisor_sync_glow_glass = false;
 nosave color uvisor_color_glass = "00 d2 aa";	
 nosave bool uvisor_sync_glass_tactical_overlay = false;
-nosave color uvisor_color_tactical_overlay_1 = "FF FF FF";
-nosave color uvisor_color_tactical_overlay_2 = "BB BB BB";
+nosave color uvisor_color_tactical_overlay_1 = "ba ba ba";
+nosave color uvisor_color_tactical_overlay_2 = "ba ba ba";
 nosave color uvisor_color_armor_grid = "81 81 9f";
 nosave color uvisor_color_glass_cracks = "e1 e1 e1";
 
