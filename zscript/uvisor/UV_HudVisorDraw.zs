@@ -1399,7 +1399,9 @@ class UV_HudVisorDraw : EventHandler
 			);
 		}
 		if (separateTogglesFlags & UV_ShowPieceBottom && styleBottom != "plain_glass" && styleBottom != "none") {
-			Color texColorBottom = BlendColorWithEnvironmentAndPowerups(colorPieceBottom, UV_HudVisorDraw.PIECE_BOTTOM);
+			Color texColorBottom = syncPieceColors
+            				? texColorTop
+            				: BlendColorWithEnvironmentAndPowerups(colorPieceBottom, UV_HudVisorDraw.PIECE_BOTTOM);
 			DrawHelmetTextureCustom(
 				UV_HudVisorDraw.PIECE_BOTTOM,
 				texPieceBottom, 
@@ -1411,7 +1413,9 @@ class UV_HudVisorDraw : EventHandler
 			);
 		}
 		if (separateTogglesFlags & UV_ShowPieceCorners && styleCorners != "none") {
-			Color texColorCorners = BlendColorWithEnvironmentAndPowerups(colorPieceCorners, UV_HudVisorDraw.PIECE_CORNER);
+			Color texColorCorners = syncPieceColors
+            				? texColorTop
+            				: BlendColorWithEnvironmentAndPowerups(colorPieceCorners, UV_HudVisorDraw.PIECE_CORNER);
 			DrawHelmetTextureCustom(
 				UV_HudVisorDraw.PIECE_CORNER,
 				texPieceCornerLeft, 
