@@ -2982,7 +2982,7 @@ class UV_HudVisorDraw : EventHandler
         if (gridIdleTimer >= gridIdleNextTriggerTick) {
             gridIdleTimer = 0;
 			// Reselect tick
-			gridIdleNextTriggerTick = random[UV_VeryRandomIdentifierrr](GRID_IDLE_CYCLE_TICKS, GRID_IDLE_CYCLE_TICKS * 8);
+			gridIdleNextTriggerTick = random[UV_VeryRandomIdentifierrr](GRID_IDLE_CYCLE_TICKS, GRID_IDLE_CYCLE_TICKS * 5);
 		}
         if (gridIdleTimer < GRID_IDLE_FADE_TICKS) {
             // First fade: image1 to image2
