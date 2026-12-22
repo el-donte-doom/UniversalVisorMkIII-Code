@@ -217,6 +217,7 @@ class UV_HudVisorDraw : EventHandler
 	ui float baseAlphaPieces;
 	ui float baseAlphaGlow;
 	ui float alphaGlow;
+	ui bool isGlowGlitching;
 	ui float alphaGlass;
 	ui float baseAlphaGlass;
 	ui float alphaTactical_1;
@@ -852,20 +853,24 @@ class UV_HudVisorDraw : EventHandler
 			);
 			DrawFullScreenTexture(newCracksTex, 0, colorGlassCracks);
 		}
-		
+
+		if (playerinf.health > 0) {
+			isGlowGlitching = false;
+		}
 		if (showGlow) {
 			if (playerinf.health > 0) {
 				alphaGlow = baseAlphaGlow;
 				alphaGlowBottom = baseAlphaGlowBottom;
 			} else {
 				// Simulate glow glitches
-				if (prevGametic != gametic) {					
+				if (prevGametic != gametic) {
 					if (level.time % 3 == 0 || level.time % 7 == 0 || level.time % 5 == 0) {
-						alphaGlow = 0;
+						isGlowGlitching = true;
 					} else if (level.time % 11 == 0) {
-						alphaGlow = baseAlphaGlow;
+						isGlowGlitching = false;
 					}
 				}
+				alphaGlow = isGlowGlitching ? 0 : baseAlphaGlow;
 			}
 			DrawGlow();
 		} else if (needsTextureWarmUp) {
@@ -962,7 +967,7 @@ class UV_HudVisorDraw : EventHandler
 		alphaPieces = Cvar.GetCvar("uvisor_alpha_parts", playerinf).GetFloat();
 		baseAlphaPieces = alphaPieces;
 		alphaGlow = Cvar.GetCvar("uvisor_alpha_glow", playerinf).GetFloat();
-		baseAlphaGlow = alphaGlow; // used for health < 0 "glitches"
+		baseAlphaGlow = alphaGlow; // used for health <= 0 "glitches"
 		alphaGlass = Cvar.GetCvar("uvisor_alpha_glass", playerinf).GetFloat();
 		baseAlphaGlass = alphaGlass;
 		alphaTactical_1 = Cvar.GetCvar("uvisor_alpha_tactical_1", playerinf).GetFloat();
