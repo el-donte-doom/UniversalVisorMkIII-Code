@@ -640,6 +640,7 @@ class UV_HudVisorDraw : EventHandler
 	bool warningAmmo2Active;
 	double cracksVolume;
 	double hitVolume;
+	double gridPowerUpVolume;
 	double armorDepletedVolume;
 	bool breathDisableIfNoGlass;
 	double prevBreathVolume;
@@ -2214,6 +2215,7 @@ class UV_HudVisorDraw : EventHandler
 		warningSoundChannel = Cvar.GetCvar("uvisor_warning_sound_channel", playerinf).GetInt();
 		cracksVolume = Cvar.GetCVar("uvisor_cracks_sounds_volume", playerinf).GetFloat();
 		hitVolume = Cvar.GetCVar("uvisor_hit_sounds_volume", playerinf).GetFloat();
+		gridPowerUpVolume = Cvar.GetCVar("uvisor_grid_power_up_volume", playerinf).GetFloat();
 		armorDepletedVolume = Cvar.GetCVar("uvisor_depleted_sound_volume", playerinf).GetFloat();
 		breathDisableIfNoGlass = Cvar.GetCvar("uvisor_breath_disable_if_no_glass", playerinf).GetBool();
 		breathVolume = Cvar.GetCvar("uvisor_breath_volume", playerinf).GetFloat();
@@ -2898,6 +2900,8 @@ class UV_HudVisorDraw : EventHandler
 				0 - additionalWidth / 2, 
 				0 - additionalHeight / 2
 			);
+			gridIdleTimer = 0;
+			S_StartSound("uvisor_grid_power_up", CHAN_AUTO, volume: gridPowerUpVolume);
 		} else {
 			prevArmorGridSize = armorGridSize;
 			prevArmorGridCoords = armorGridCoords;

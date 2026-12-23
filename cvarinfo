@@ -142,6 +142,7 @@ nosave float uvisor_warning_volume = 1.0;
 nosave int uvisor_warning_sound_channel = 105;
 nosave float uvisor_cracks_sounds_volume = 1.0;
 nosave float uvisor_hit_sounds_volume = 1.0;
+nosave float uvisor_grid_power_up_volume = 1.0;
 nosave float uvisor_depleted_sound_volume = 1.0;
 nosave bool uvisor_breath_disable_if_no_glass = true;
 nosave float uvisor_breath_volume = 0.9;

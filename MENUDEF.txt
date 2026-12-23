@@ -485,6 +485,9 @@ OptionMenu "UV_SOUNDS" {
 	UV_Tooltip ""
 	Slider "$UVISOR_SOUND_CHANNEL", "uvisor_warning_sound_channel", 20, 255, 1, 0
 	UV_Tooltip "$UVISOR_SOUND_CHANNEL_TIP"
+    StaticText " "
+    StaticText "$UVISOR_GRID_POWER_UP_SUBTITLE", LightBlue
+    Slider "$UVISOR_VOLUME", "uvisor_grid_power_up_volume", 0, 1.0, 0.1, 1
 	StaticText " "
 	StaticText "$UVISOR_DEPLETED_ARMOR_SUBTITLE", LightBlue
 	StaticText "$UVISOR_DEPLETED_ARMOR_SOUND_TIP", DarkGray
