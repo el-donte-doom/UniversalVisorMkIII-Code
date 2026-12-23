@@ -3474,7 +3474,7 @@ class UV_HudVisorDraw : EventHandler
 				crossBobSway *= MovementSwayMultBob;
 
 				// Centered version of the same V-shape (zero mean) for sideways vertical to keep symmetric left/right
-				double centeredCrossBobSway = (2 * abs(baseBobSway) - amplitude * 0.7 * MovementSwayMultBob) * 0.9;
+				double centeredCrossBobSway = (2 * abs(baseBobSway) - amplitude * 0.7 * MovementSwayMultBob) * 1.5;
 				centeredCrossBobSway *= MovementSwayMultBob;
 				
 				rawSwayX += baseBobSway * relVel.x;
