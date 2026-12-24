@@ -519,8 +519,13 @@ class UV_HudVisorDraw : EventHandler
 	int armorGridDisplayModePlay;
 	bool wasArmorGridShown;
 	const ARMOR_GRID_EQUIP_TICKS = int(0.52 * TICRATE);
+	const ARMOR_GRID_UNEQUIP_TICKS = int(0.5 * TICRATE);
 	const ARMOR_GRID_EQUIP_SIZE_MULT = 2.5;
 	double armorGridEquipTicker;
+	int armorGridUnequipTicker;
+	bool isGridUnequipAnimActive;
+	vector2 armorGridUnequipStartSize;
+	vector2 armorGridUnequipStartCoords;
 	vector2 prevArmorGridSize;
 	vector2 prevArmorGridCoords;
 	vector2 armorGridSize;
@@ -797,7 +802,7 @@ class UV_HudVisorDraw : EventHandler
 		
 		Screen.ClearClipRect();
 		
-		if (showArmorGrid && isArmorGridShownVar) {
+		if (showArmorGrid && (isArmorGridShownVar || isGridUnequipAnimActive)) {
 			DrawArmorGrid();
 		} else if (needsTextureWarmUp) {
 			DrawArmorGridTexture(
@@ -2891,17 +2896,42 @@ class UV_HudVisorDraw : EventHandler
 	}
 	
 	void DoArmorGridEquipAnim() {
+		if (!(mainVisualFlagsPlay & UV_ShowArmorGrid)) {
+			armorGridEquipTicker = 0;
+			armorGridUnequipTicker = 0;
+			isGridUnequipAnimActive = false;
+			return;
+		}
+		
+		if (isGridUnequipAnimActive && armorGridUnequipTicker <= 0) {
+			isGridUnequipAnimActive = false;
+		}
+		
+		double additionalWidth = BASE_SCREEN_WIDTH * ARMOR_GRID_EQUIP_SIZE_MULT - BASE_SCREEN_WIDTH;
+		double additionalHeight = BASE_SCREEN_HEIGHT * ARMOR_GRID_EQUIP_SIZE_MULT - BASE_SCREEN_HEIGHT;
+		double equipWidth = BASE_SCREEN_WIDTH + additionalWidth;
+		double equipHeight = BASE_SCREEN_HEIGHT + additionalHeight;
+		double equipOffsetX = 0 - additionalWidth / 2;
+		double equipOffsetY = 0 - additionalHeight / 2;
+		
 		if (isArmorGridShownVar && !wasArmorGridShown) {
+			// Equip anim
 			armorGridEquipTicker = ARMOR_GRID_EQUIP_TICKS;
-			prevArmorGridSize = (BASE_SCREEN_WIDTH * ARMOR_GRID_EQUIP_SIZE_MULT, BASE_SCREEN_HEIGHT * ARMOR_GRID_EQUIP_SIZE_MULT);
-			double additionalWidth = BASE_SCREEN_WIDTH * ARMOR_GRID_EQUIP_SIZE_MULT - BASE_SCREEN_WIDTH;
-			double additionalHeight = BASE_SCREEN_HEIGHT * ARMOR_GRID_EQUIP_SIZE_MULT - BASE_SCREEN_HEIGHT;
-			prevArmorGridCoords = (
-				0 - additionalWidth / 2, 
-				0 - additionalHeight / 2
-			);
+			isGridUnequipAnimActive = false;
+			armorGridUnequipTicker = 0;
+			prevArmorGridSize = (equipWidth, equipHeight);
+			prevArmorGridCoords = (equipOffsetX, equipOffsetY);
 			gridIdleTimer = 0;
 			S_StartSound("uvisor_grid_power_up", CHAN_AUTO, volume: gridPowerUpVolume);
+		} else if (!isArmorGridShownVar && wasArmorGridShown) {
+			// Unequip anim
+			armorGridEquipTicker = 0;
+			armorGridUnequipTicker = ARMOR_GRID_UNEQUIP_TICKS;
+			isGridUnequipAnimActive = true;
+			armorGridUnequipStartSize = armorGridSize;
+			armorGridUnequipStartCoords = armorGridCoords;
+			prevArmorGridSize = armorGridSize;
+			prevArmorGridCoords = armorGridCoords;
 		} else {
 			prevArmorGridSize = armorGridSize;
 			prevArmorGridCoords = armorGridCoords;
@@ -2909,15 +2939,24 @@ class UV_HudVisorDraw : EventHandler
 		if (armorGridEquipTicker > 0) {
 			armorGridEquipTicker--;
 			double tickRatio = armorGridEquipTicker / ARMOR_GRID_EQUIP_TICKS;
-			double additionalWidth = BASE_SCREEN_WIDTH * ARMOR_GRID_EQUIP_SIZE_MULT - BASE_SCREEN_WIDTH;
-			double additionalHeight = BASE_SCREEN_HEIGHT * ARMOR_GRID_EQUIP_SIZE_MULT - BASE_SCREEN_HEIGHT;
 			armorGridSize = (
 				BASE_SCREEN_WIDTH + additionalWidth * tickRatio, 
 				BASE_SCREEN_HEIGHT + additionalHeight * tickRatio
 			);
 			armorGridCoords = (
-				0 - additionalWidth / 2 * tickRatio, 
-				0 - additionalHeight / 2 * tickRatio
+				equipOffsetX * tickRatio, 
+				equipOffsetY * tickRatio
+			);
+		} else if (armorGridUnequipTicker > 0) {
+			armorGridUnequipTicker--;
+			double tickRatio = double(ARMOR_GRID_UNEQUIP_TICKS - armorGridUnequipTicker) / ARMOR_GRID_UNEQUIP_TICKS;
+			armorGridSize = (
+				armorGridUnequipStartSize.x + (equipWidth - armorGridUnequipStartSize.x) * tickRatio,
+				armorGridUnequipStartSize.y + (equipHeight - armorGridUnequipStartSize.y) * tickRatio
+			);
+			armorGridCoords = (
+				armorGridUnequipStartCoords.x + (equipOffsetX - armorGridUnequipStartCoords.x) * tickRatio,
+				armorGridUnequipStartCoords.y + (equipOffsetY - armorGridUnequipStartCoords.y) * tickRatio
 			);
 		}
 	}
