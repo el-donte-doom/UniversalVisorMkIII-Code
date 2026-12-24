@@ -90,7 +90,7 @@ class UV_HitFeedback_Handler : EventHandler
 			needsWarmup = true;
 		}
 		prevTexRes = texRes;
-		String graphicsPath = "graphics/" .. texResPath .. "/Common/Glass_Destruction_Feedback/";
+		String graphicsPath = "graphics/uvisor/" .. texResPath .. "/Common/Glass_Destruction_Feedback/";
 		cachedOverlays[0] = TexMan.CheckForTexture( graphicsPath .. "visorcracks1_glass_separate.png" );
 		cachedOverlays[1] = TexMan.CheckForTexture( graphicsPath .. "visorcracks1_cracks_separate.png" );
 		cachedOverlays[2] = TexMan.CheckForTexture( graphicsPath .. "crackflash1_glass_separate.png" );
