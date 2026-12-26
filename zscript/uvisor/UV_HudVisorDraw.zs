@@ -481,9 +481,9 @@ class UV_HudVisorDraw : EventHandler
 	const ARMOR_GRID_HEAVY_DAMAGE_ANIM_TICKS = int(0.35 * TICRATE);
 	const ARMOR_GRID_DAMAGE_MAX_HOLD_TICKS = int(0.6 * TICRATE);
 	const ARMOR_GRID_DAMAGE_HOLD_TICKS_INCREMENT = int(0.29 * TICRATE);
-	int armorGridDamageAnimTicker;
-	int armorGridHeavyDamageTicker;
-	int armorGridDamageHoldTicks;
+	double armorGridDamageAnimTicker;
+	double armorGridHeavyDamageTicker;
+	double armorGridDamageHoldTicks;
 	double prevUsualArmorGridAlpha;
 	double usualArmorGridAlpha;
 	double prevDamageArmorGridAlpha;
@@ -493,7 +493,7 @@ class UV_HudVisorDraw : EventHandler
 	
 	const GRID_IDLE_CYCLE_TICKS = 7 * TICRATE;
     const GRID_IDLE_FADE_TICKS = TICRATE;
-	int gridIdleTimer;
+	double gridIdleTimer;
 	int gridIdleNextTriggerTick;
 	double prevGridIdleAlphaImage_1;
 	double gridIdleAlphaImage_1;
@@ -508,7 +508,7 @@ class UV_HudVisorDraw : EventHandler
 	const ARMOR_GRID_UNEQUIP_TICKS = int(0.5 * TICRATE);
 	const ARMOR_GRID_EQUIP_SIZE_MULT = 2.5;
 	double armorGridEquipTicker;
-	int armorGridUnequipTicker;
+	double armorGridUnequipTicker;
 	bool isGridUnequipAnimActive;
 	vector2 armorGridUnequipStartSize;
 	vector2 armorGridUnequipStartCoords;
@@ -577,7 +577,7 @@ class UV_HudVisorDraw : EventHandler
 	bool initalCracksUpdateDone; // to prevent crack's sound at level start when small health/armor
 	const CRACKS_FADE_TICKS = int(0.15 * TICRATE);
 	const CRACKS_FASTER_FADE_TICKS = int(0.09 * TICRATE);
-	int cracksFadeTicker;
+	double cracksFadeTicker;
 	double prevF_InCracksAlpha;
 	double f_InCracksAlpha;
 	double prevF_OutCracksAlpha;
@@ -612,12 +612,12 @@ class UV_HudVisorDraw : EventHandler
 	
 	// Screen wiper
 	const SCREEN_WIPER_TICKS = int(1.15 * TICRATE);
-	int screenWiperAnimTicker;
+	double screenWiperAnimTicker;
 	double clipRatio;
 	double clipRatioInverted;
 	double prevClipRatioInverted;
 	int screenWiperMode;
-	int timedAutoWiperTics;
+	double timedAutoWiperTics;
 	const TIMED_AUTO_WIPER_ADD_TICKS = int(0.58 * TICRATE);
 	bool timedAutoWiperWasActive;
 	
@@ -658,6 +658,15 @@ class UV_HudVisorDraw : EventHandler
 	// Dynamic lights
 	double dLightsBrightnessWeighted;
 	Vector3 dLightsFullColorWeighted;
+
+    // Bullet Time X compat
+    bool bulletTimeActive;
+    int bulletTimeWorldSlow;
+    int bulletTimeMovementSlow;
+    int bulletTimeSoundSlow;
+    const BULLET_TIME_SOUND_PITCH_SHIFT_SCALE = 1.4;
+    double shakeSlowAccumulator;
+    double prevBulletTimeSoundPitch;
 		
 	
 	
@@ -1533,7 +1542,7 @@ class UV_HudVisorDraw : EventHandler
 	ui void DrawBloodTextures() {		
 		for (int i = 0; i < bloodMaxCount; i++) {
 			UV_BloodSplash bs = currentBloodSplashes[i];
-			if (bs == null || bs.fadeOutTicker < 1) continue;
+			if (bs == null || bs.fadeOutTicker <= 0) continue;
 			double texAlpha = UV_SmallUtils.InterpolateValue(bs.prevAlpha, bs.alpha, FracTicGlobal);
 			texAlpha *= alphaBlood;
 			int texRenderStyle = Style_Translucent;
@@ -2030,8 +2039,103 @@ class UV_HudVisorDraw : EventHandler
         PB_SpeedPowerupClass = 'PB_PowerSpeed';
         PB_QuadDamagePowerupClass = 'PB_PowerDoomDamage';
 		D_DeluxeTimeFreezeIronFeet = 'TimeFreezeIronFeet';
+		bulletTimeWorldSlow = 1;
+		bulletTimeMovementSlow = 1;
+		bulletTimeSoundSlow = 1;
 	}
 	
+	int GetBulletTimeCvarInt(String cvarName, int fallback) {
+		CVar btCvar = Cvar.GetCVar(cvarName, playerinf);
+		return btCvar != null ? btCvar.GetInt() : fallback;
+	}
+
+	void UpdateBulletTimeState() {
+		bulletTimeActive = false;
+		bulletTimeWorldSlow = 1;
+		bulletTimeMovementSlow = 1;
+		bulletTimeSoundSlow = 1;
+		if (Cvar.GetCVar("bt_multiplier", playerinf) == null) {
+			return;
+		}
+		// PostTickDummyController (from Bullet Time X) only exists while Bullet Time X is actively slowing time
+		ThinkerIterator btControllers = ThinkerIterator.Create("Actor", 126);
+		Thinker btThinker = btControllers.Next();
+		while (btThinker != null) {
+			if (btThinker.GetClassName() == 'PostTickDummyController') {
+				bulletTimeActive = true;
+				break;
+			}
+			btThinker = btControllers.Next();
+		}
+		if (!bulletTimeActive) return;
+
+		bool berserk = false;
+		if (GetBulletTimeCvarInt("bt_berserk_effect_enable", 0) != 0) {
+			for (Inventory invItem = playerinf.mo.Inv; invItem != null; invItem = invItem.Inv) {
+				if (invItem.GetClassName() == 'BtBerserkerCounter' && invItem.Amount > 0) {
+					berserk = true;
+					break;
+				}
+			}
+		}
+
+		String prefix = berserk ? "bt_berserk_" : "bt_";
+
+		int worldSlow = GetBulletTimeCvarInt(prefix .. "multiplier",
+			GetBulletTimeCvarInt("bt_multiplier", 1));
+		int movementSlow = GetBulletTimeCvarInt(prefix .. "player_movement_multiplier",
+			GetBulletTimeCvarInt("bt_player_movement_multiplier", 1));
+		int soundSlow = GetBulletTimeCvarInt(prefix .. "player_weapon_speed_multiplier",
+			GetBulletTimeCvarInt("bt_player_weapon_speed_multiplier", 1));
+
+		bulletTimeWorldSlow = clamp(worldSlow, 0, 20);
+		bulletTimeMovementSlow = clamp(movementSlow, 0, 20);
+		bulletTimeSoundSlow = clamp(soundSlow, 1, 20);
+	}
+
+	// HUD timers use the world multiplier, sway/shake use the player movement
+	// multiplier and sound pitch uses the player weapon multiplier
+	double GetBulletTimeFractionForSlow(int slowFactor) {
+		if (!bulletTimeActive) {
+			return 1.0;
+		}
+		if (slowFactor <= 0) {
+			return 0.0;
+		}
+		return 1.0 / slowFactor;
+	}
+
+	double GetBulletTimeDecayForSlow(int slowFactor, double perTickRetention) {
+		if (!bulletTimeActive) {
+			return perTickRetention;
+		}
+		if (slowFactor <= 0) {
+			return 1.0;
+		}
+		return 1.0 - (1.0 - perTickRetention) / slowFactor;
+	}
+
+	double GetBulletTimeVisualFraction() {
+		return GetBulletTimeFractionForSlow(bulletTimeWorldSlow);
+	}
+
+	double GetBulletTimeMovementFraction() {
+		return GetBulletTimeFractionForSlow(bulletTimeMovementSlow);
+	}
+
+	double GetBulletTimeMovementDecay(double perTickRetention) {
+		return GetBulletTimeDecayForSlow(bulletTimeMovementSlow, perTickRetention);
+	}
+
+	double GetBulletTimeSoundPitchStart() {
+		if (!bulletTimeActive) {
+			return 0.0;
+		}
+		// Bullet Time X's pitch curve, with extra slowdown applied for the Visor.
+		double basePitch = clamp(1.0 / Sqrt(bulletTimeSoundSlow), 0.3, 1.0);
+		return clamp(1.0 - BULLET_TIME_SOUND_PITCH_SHIFT_SCALE * (1.0 - basePitch), 0.3, 1.0);
+	}
+
 	override void WorldTick() {
 		playerinf = players[consoleplayer];
 		if (!playerinf.mo)
@@ -2067,7 +2171,9 @@ class UV_HudVisorDraw : EventHandler
 			prevCombinedFullColorScale = combinedFullColorScale;
 			initialPlayInitDone = true;
 		}
-		
+
+		UpdateBulletTimeState();
+
 		CheckPowersAndVehicles();
 		
 		if (doingHelmetEquipAnim) {
@@ -2075,7 +2181,7 @@ class UV_HudVisorDraw : EventHandler
 		}
 		
 		if ((mainGameplayFlagsPlay & UV_StartupAnimEnabled) && startupVolume > 0 && level.time == STARTUP_BLACK_SOLID_TICKS - STARTUP_SOUND_TICKS_BEFORE_FADE_IN) {
-			S_StartSound("uvisor_startup", CHAN_AUTO, volume: startupVolume);
+			S_StartSound("uvisor_startup", CHAN_AUTO, volume: startupVolume, pitch: GetBulletTimeSoundPitchStart());
 		}
 		
 		UpdateColormappedPowerupState();
@@ -2158,10 +2264,12 @@ class UV_HudVisorDraw : EventHandler
 		prevBreathSoundChannel = breathSoundChannel;
 		prevBreathVolume = breathVolume;
 		prevBreathVoice = breathVoice;
+		prevBulletTimeSoundPitch = GetBulletTimeSoundPitchStart();
 		
 		if (helmetShakeEnabled) {
 			DoHelmetShaking();
 		} else {
+			shakeSlowAccumulator = 0;
 			ShakeIntensity = 0;
 			ShakeOffsetX = 0;
 			ShakeOffsetY = 0;
@@ -2180,11 +2288,11 @@ class UV_HudVisorDraw : EventHandler
 				&& cracksVolume > 0 && initalCracksUpdateDone && (prevCracksBasis == cracksBasis)) {
 			if (pData.cracksLevel == 5) {
 				if (! (cracksBasis == 1 && !hideGlassIfEmptyArmorPlayContext) ) {
-					S_StartSound("uvisor_glass_2", CHAN_AUTO, volume: cracksVolume);
+					S_StartSound("uvisor_glass_2", CHAN_AUTO, volume: cracksVolume, pitch: GetBulletTimeSoundPitchStart());
 				}
 			} else {
 				string glassSoundName = "uvisor_glass_1_" .. random[UV_VeryRandomIdentifierrr](1, 3);
-				S_StartSound(glassSoundName, CHAN_AUTO, volume: cracksVolume);
+				S_StartSound(glassSoundName, CHAN_AUTO, volume: cracksVolume, pitch: GetBulletTimeSoundPitchStart());
 			}			
 		}
 		prevCracksBasis = cracksBasis;
@@ -2195,7 +2303,7 @@ class UV_HudVisorDraw : EventHandler
 		wasArmorGridShown = isArmorGridShownVar;
 		
 		if (pulseActive) {
-			pulseTime += pulseSpeed * 2; // Needed for color calculation when drawing texture, bigger value for faster pulse
+			pulseTime += pulseSpeed * 2 * GetBulletTimeVisualFraction(); // Needed for color calculation when drawing texture, bigger value for faster pulse
 		}
 		
 		CheckAmmo();
@@ -2310,7 +2418,7 @@ class UV_HudVisorDraw : EventHandler
 			UpdateTotalArmor();
 			int totalDamage = e.Damage + previousArmor - totalArmor;
 			if (hitVolume > 0 && (totalDamage > 5 && IsShakingDamageType(e) || totalDamage > 10)) {
-				S_StartSound("uvisor_hit", CHAN_AUTO, volume: hitVolume);
+				S_StartSound("uvisor_hit", CHAN_AUTO, volume: hitVolume, pitch: GetBulletTimeSoundPitchStart());
 			}
 			if (totalDamage > 20 && IsShakingDamageType(e) || totalDamage > 40) {
 				if (machineGunEnterLeaveTicker > 0)
@@ -2911,7 +3019,7 @@ class UV_HudVisorDraw : EventHandler
 				pData.cracksTextureRotationDegrees = frandom[UV_VeryRandomIdentifierrr](-7.0, 7.0);
 			}
 		} else if (cracksFadeTicker > 0) {
-			cracksFadeTicker--;
+			cracksFadeTicker = max(0.0, cracksFadeTicker - GetBulletTimeVisualFraction());
 			prevF_OutCracksAlpha = f_OutCracksAlpha;
 			f_OutCracksAlpha = hideFadingOutCracks ? 0.0 : double(cracksFadeTicker) / CRACKS_FADE_TICKS;
 			prevF_InCracksAlpha = f_InCracksAlpha;
@@ -2963,7 +3071,7 @@ class UV_HudVisorDraw : EventHandler
 			prevArmorGridSize = (equipWidth, equipHeight);
 			prevArmorGridCoords = (equipOffsetX, equipOffsetY);
 			gridIdleTimer = 0;
-			S_StartSound("uvisor_grid_power_up", CHAN_AUTO, volume: gridPowerUpVolume);
+			S_StartSound("uvisor_grid_power_up", CHAN_AUTO, volume: gridPowerUpVolume, pitch: GetBulletTimeSoundPitchStart());
 		} else if (!isArmorGridShownVar && wasArmorGridShown) {
 			// Unequip anim
 			armorGridEquipTicker = 0;
@@ -2978,7 +3086,7 @@ class UV_HudVisorDraw : EventHandler
 			prevArmorGridCoords = armorGridCoords;
 		}
 		if (armorGridEquipTicker > 0) {
-			armorGridEquipTicker--;
+			armorGridEquipTicker = max(0.0, armorGridEquipTicker - GetBulletTimeVisualFraction());
 			double tickRatio = armorGridEquipTicker / ARMOR_GRID_EQUIP_TICKS;
 			armorGridSize = (
 				BASE_SCREEN_WIDTH + additionalWidth * tickRatio, 
@@ -2989,7 +3097,7 @@ class UV_HudVisorDraw : EventHandler
 				equipOffsetY * tickRatio
 			);
 		} else if (armorGridUnequipTicker > 0) {
-			armorGridUnequipTicker--;
+			armorGridUnequipTicker = max(0.0, armorGridUnequipTicker - GetBulletTimeVisualFraction());
 			double tickRatio = double(ARMOR_GRID_UNEQUIP_TICKS - armorGridUnequipTicker) / ARMOR_GRID_UNEQUIP_TICKS;
 			armorGridSize = (
 				armorGridUnequipStartSize.x + (equipWidth - armorGridUnequipStartSize.x) * tickRatio,
@@ -3030,7 +3138,7 @@ class UV_HudVisorDraw : EventHandler
 		prevDamageArmorGridAlpha = damageArmorGridAlpha;
 		
 		if (armorGridDamageHoldTicks > 0) {
-			armorGridDamageHoldTicks--;
+			armorGridDamageHoldTicks = max(0.0, armorGridDamageHoldTicks - GetBulletTimeVisualFraction());
 			// During hold, force the ticker to the peak value (half) and keep damage grid texture opaque
 			double half = ARMOR_GRID_DAMAGE_ANIM_TICKS / 2.0;
 			armorGridDamageAnimTicker = half;
@@ -3041,14 +3149,14 @@ class UV_HudVisorDraw : EventHandler
 		
 		// Normal triangle wave (ticker decreases)
 		if (armorGridDamageAnimTicker > 0) {
-			armorGridDamageAnimTicker--;
+			armorGridDamageAnimTicker = max(0.0, armorGridDamageAnimTicker - GetBulletTimeVisualFraction());
 			double half = ARMOR_GRID_DAMAGE_ANIM_TICKS / 2.0;
 			usualArmorGridAlpha = abs(armorGridDamageAnimTicker - half) / half;
 			damageArmorGridAlpha = 1.0 - usualArmorGridAlpha;
 		}
 		
 		if (armorGridHeavyDamageTicker > 0) {
-			armorGridHeavyDamageTicker--;
+			armorGridHeavyDamageTicker = max(0.0, armorGridHeavyDamageTicker - GetBulletTimeVisualFraction());
 		}
 	}
 	
@@ -3061,7 +3169,7 @@ class UV_HudVisorDraw : EventHandler
 			gridIdleNextTriggerTick = 0;
 			return;
 		}
-		gridIdleTimer++;
+		gridIdleTimer += GetBulletTimeVisualFraction();
 		prevGridIdleAlphaImage_1 = gridIdleAlphaImage_1;
 		prevGridIdleAlphaImage_2 = gridIdleAlphaImage_2;
 		// Select tick for the very first time
@@ -3258,7 +3366,7 @@ class UV_HudVisorDraw : EventHandler
 		}
 		if (timedAutoWiperTics > 0) {
 			if (screenWiperMode == 1) {
-				timedAutoWiperTics--;
+				timedAutoWiperTics = max(0.0, timedAutoWiperTics - GetBulletTimeVisualFraction());
 			} else {
 				timedAutoWiperTics = 0;
 				timedAutoWiperWasActive = false;
@@ -3273,7 +3381,7 @@ class UV_HudVisorDraw : EventHandler
 			bs.prevSize = bs.size;
 			bs.prevCoordinates = bs.coordinates;
 			if (bs.fadeInTicker > 0) {
-				bs.fadeInTicker--;
+				bs.fadeInTicker = max(0.0, bs.fadeInTicker - GetBulletTimeVisualFraction());
 				double widthDecrease = bs.fullSize.x * double(bs.fadeInTicker) / BLOOD_FADE_IN_TICS;
 				double heightDecrease = bs.fullSize.y * double(bs.fadeInTicker) / BLOOD_FADE_IN_TICS;
 				bs.size.x = bs.fullSize.x - widthDecrease;
@@ -3281,7 +3389,7 @@ class UV_HudVisorDraw : EventHandler
 				bs.coordinates.x = bs.origCoords.x + widthDecrease / 2;
 				bs.coordinates.y = bs.origCoords.y + heightDecrease / 2;
 			} else if (bs.fadeOutTicker > 0 && bloodVanishes && bloodLifetime > 0) {
-				bs.fadeOutTicker--;
+				bs.fadeOutTicker = max(0.0, bs.fadeOutTicker - GetBulletTimeVisualFraction());
 				bs.Alpha = double(bs.fadeOutTicker) / double(bloodLifetime * 35);
 			}
 		}
@@ -3290,9 +3398,9 @@ class UV_HudVisorDraw : EventHandler
 	void UpdateScreenWiperData() {
 		if (!isGlassDestroyed) {
 			if (clipRatio >= 0.8 || clipRatio <= 0.2) {
-				screenWiperAnimTicker--;
+				screenWiperAnimTicker = max(0.0, screenWiperAnimTicker - GetBulletTimeVisualFraction());
 			} else {
-				screenWiperAnimTicker -= 3;
+				screenWiperAnimTicker = max(0.0, screenWiperAnimTicker - 3 * GetBulletTimeVisualFraction());
 			}
 			clipRatio = double(screenWiperAnimTicker) / SCREEN_WIPER_TICKS;
 			prevClipRatioInverted = clipRatioInverted;
@@ -3300,7 +3408,7 @@ class UV_HudVisorDraw : EventHandler
 		} else {
 			screenWiperAnimTicker = 0;
 		}
-		if (screenWiperAnimTicker == 0) {
+		if (screenWiperAnimTicker <= 0) {
 			prevClipRatioInverted = 0;
 			clipRatioInverted = 0;
 			for (int i = 0; i < currentBloodSplashes.Size(); i++) {
@@ -3354,7 +3462,7 @@ class UV_HudVisorDraw : EventHandler
 			timedAutoWiperTics = 0;
 			timedAutoWiperWasActive = false;
 			if (screenWiperVolume > 0) {
-				S_StartSound("uvisor_wiper", CHAN_AUTO, volume: screenWiperVolume);
+				S_StartSound("uvisor_wiper", CHAN_AUTO, volume: screenWiperVolume, pitch: GetBulletTimeSoundPitchStart());
 			}
 		}
 	}
@@ -3495,9 +3603,14 @@ class UV_HudVisorDraw : EventHandler
 	
 	void DoHelmetShaking() {
 		if (ShakeIntensity > 0.01) { // ShakeIntensity is calculated in WorldThingDamaged override
+			shakeSlowAccumulator += GetBulletTimeMovementFraction();
+			if (shakeSlowAccumulator < 1.0) {
+				return;
+			}
+			shakeSlowAccumulator -= 1.0;
 			ShakeOffsetX = frandom[UV_VeryRandomIdentifierrr](-ShakeIntensity, ShakeIntensity);
 			ShakeOffsetY = frandom[UV_VeryRandomIdentifierrr](-ShakeIntensity, ShakeIntensity);
-	
+
 			ShakeOffsetX *= scaleFactorWidthPlay;
 			ShakeOffsetY *= scaleFactorHeightPlay;
 			
@@ -3508,6 +3621,7 @@ class UV_HudVisorDraw : EventHandler
 			// Decrease shaking gradually (decay)
 			ShakeIntensity *= 0.85;
 		} else {
+			shakeSlowAccumulator = 0;
 			ShakeIntensity = 0;
 			ShakeOffsetX = 0;
 			ShakeOffsetY = 0;
@@ -3534,7 +3648,7 @@ class UV_HudVisorDraw : EventHandler
 				double now = level.time / 35.0;
 				double delta = now - lastBobTime;
 				lastBobTime = now;
-				slowBobTimer += delta;
+				slowBobTimer += delta * GetBulletTimeMovementFraction();
 				double period = 1 / SwayBobFreq; // cvar?
 				double t = slowBobTimer - period * floor(slowBobTimer / period);
 				t = t / period;
@@ -3587,7 +3701,7 @@ class UV_HudVisorDraw : EventHandler
 			if (justJumped && playerinf.mo.vel.z > 0) {
 				mJumpOffset = 8.0 * JumpSwayIntensity;
 			} else {
-				mJumpOffset *= 0.85;
+				mJumpOffset *= GetBulletTimeMovementDecay(0.85);
 				if (abs(mJumpOffset) < 0.01) {
 					mJumpOffset = 0;
 				}
@@ -3606,9 +3720,10 @@ class UV_HudVisorDraw : EventHandler
 			//// Falling from big heights offset (mid-air) ////
 			if (!IsGrounded && playerinf.mo.vel.z < 0) {
 				double targetFallingOffset = clamp(playerinf.mo.vel.z * 0.3, -4.0, 0.0);
-				mFallingOffset = mFallingOffset * 0.9 + targetFallingOffset * 0.1;
+				double fallingAlpha = 0.1 * GetBulletTimeMovementFraction();
+				mFallingOffset = mFallingOffset * (1.0 - fallingAlpha) + targetFallingOffset * fallingAlpha;
 			} else {
-				mFallingOffset *= 0.85;
+				mFallingOffset *= GetBulletTimeMovementDecay(0.85);
 				if (abs(mFallingOffset) < 0.01) mFallingOffset = 0;
 			}
 			//// Landing offset ////
@@ -3626,7 +3741,7 @@ class UV_HudVisorDraw : EventHandler
 			}
 			// Decay landing offset while on ground
 			if (IsGrounded) {
-				mLandingOffset *= 0.75;
+				mLandingOffset *= GetBulletTimeMovementDecay(0.75);
 				if (abs(mLandingOffset) < 0.01) mLandingOffset = 0;
 			}
 		}
@@ -3652,7 +3767,7 @@ class UV_HudVisorDraw : EventHandler
 		
 		if (scaledMaxSwayX > 0) {
 			rawSwayX = clamp(rawSwayX, -MaxSwayX, MaxSwayX);
-			globals.DynSwayX.Update(rawSwayX * 60.0);
+			globals.DynSwayX.Update(rawSwayX * 60.0, GetBulletTimeMovementFraction());
 			double smoothSwayX = globals.DynSwayX.GetValue() / 60.0;
 			SwayOffX = ApplySwaySensitivity(smoothSwayX, MaxSwayX);
 			SwayOffX *= scaleFactorWidthPlay;
@@ -3668,7 +3783,7 @@ class UV_HudVisorDraw : EventHandler
 			rawSwayY += crouchStartOffset;
 			rawSwayY += crouchStaticOffset;
 			rawSwayY = clamp(rawSwayY, -MaxSwayY, MaxSwayY);
-			globals.DynSwayY.Update(rawSwayY * 60.0);
+			globals.DynSwayY.Update(rawSwayY * 60.0, GetBulletTimeMovementFraction());
 			double smoothSwayY = globals.DynSwayY.GetValue() / 60.0;
 			SwayOffY = ApplySwaySensitivity(smoothSwayY, MaxSwayY);
 			SwayOffY *= scaleFactorHeightPlay;
@@ -3748,7 +3863,8 @@ class UV_HudVisorDraw : EventHandler
 	void DoBreathingSound() {
 		if (prevBreathSoundChannel != breathSoundChannel
 				|| prevBreathVolume != breathVolume
-				|| prevBreathVoice != breathVoice) {
+				|| prevBreathVoice != breathVoice
+				|| prevBulletTimeSoundPitch != GetBulletTimeSoundPitchStart()) {
 			playerinf.mo.A_StopSound(prevBreathSoundChannel);  // restart to immediately see the difference
 		}
 		if (breathVolume <= 0
@@ -3769,12 +3885,13 @@ class UV_HudVisorDraw : EventHandler
 				breathSpeed = 3;
 			}
 			string breathSound = "uvisor_br_" .. breathFileLetter .. "_" .. breathSpeed;
-			playerinf.mo.A_StartSound(breathSound, breathSoundChannel, volume: breathVolume, attenuation: ATTN_STATIC);
+			playerinf.mo.A_StartSound(breathSound, breathSoundChannel, volume: breathVolume, attenuation: ATTN_STATIC, pitch: GetBulletTimeSoundPitchStart());
 		}
 	}
 	
 	void DoWarningSound() {
-		if (prevWarningSoundChannel != warningSoundChannel) {
+		if (prevWarningSoundChannel != warningSoundChannel
+				|| prevBulletTimeSoundPitch != GetBulletTimeSoundPitchStart()) {
 			playerinf.mo.A_StopSound(prevWarningSoundChannel);
 		}
 		if (warningVolume <= 0 || playerinf.mo.IsActorPlayingSound(warningSoundChannel) || playerinf.health <= 0 || (level.time < 1)) {
@@ -3784,7 +3901,7 @@ class UV_HudVisorDraw : EventHandler
 		} else if ((warningSoundBasis == 0 && playerinf.health < 30)
 				|| (warningSoundBasis == 1 && totalArmor < 30)
 				|| ((warningSoundBasis == 2 && warningAmmo1Active) || (warningSoundBasis == 3 && warningAmmo2Active))) {
-			playerinf.mo.A_StartSound("uvisor_warn", warningSoundChannel, volume: warningVolume, attenuation: ATTN_STATIC);
+			playerinf.mo.A_StartSound("uvisor_warn", warningSoundChannel, volume: warningVolume, attenuation: ATTN_STATIC, pitch: GetBulletTimeSoundPitchStart());
 		}
 	}
 	
@@ -3792,14 +3909,14 @@ class UV_HudVisorDraw : EventHandler
 		if (armorDepletedVolume <= 0 && level.time < 1) {
 			return;
 		}
-		S_StartSound("uvisor_shield_depleted", CHAN_AUTO, volume: armorDepletedVolume);
+		S_StartSound("uvisor_shield_depleted", CHAN_AUTO, volume: armorDepletedVolume, pitch: GetBulletTimeSoundPitchStart());
 	}
 }
 
 class UV_BloodSplash {
 
-	int fadeInTicker;
-	int fadeOutTicker;
+	double fadeInTicker;
+	double fadeOutTicker;
 	int texIndex;
 	Color bColor;
 	double alpha;
