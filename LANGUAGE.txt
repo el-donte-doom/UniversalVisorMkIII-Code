@@ -61,7 +61,7 @@ UVISOR_PRESET_ULTRAKILL_V1 	= "\cn•\c- Ultrakill V1 \cu----\c-";
 UVISOR_PRESET_HOOD 			= "\cn•\c- Hood \cu------------\c-";
 UVISOR_SAVE_USER_PRESET_SUBTITLE = "----- Save Visual User Preset -----";
 UVISOR_NEW_PRESET_NAME = "New Preset Name (press to type)";
-UVISOR_PRESET_NAME_TIP = "Preset name can't contain whitespace";
+UVISOR_PRESET_NAME_TIP = "Preset name can't contain spaces";
 UVISOR_USER_PRESET_ACTIONS_SUBTITLE = "----- Load User Preset / Overwrite / Delete -----";
 
 

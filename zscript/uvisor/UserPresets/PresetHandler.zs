@@ -56,7 +56,13 @@ class UV_PresetHandler : StaticEventHandler
 						Class<UV_JsonElement> expectedClass = cvarTypes.GetIfExists(cvarName);
 						let obj_elem = it2.getValue();
 						
-						if(expectedClass == null || !(obj_elem is expectedClass))
+						bool isValid = expectedClass != null && (obj_elem is expectedClass);
+						// Old presets stored style CVars as numbers before style IDs became strings
+						if (!isValid && expectedClass is 'UV_JsonString' && obj_elem is 'UV_JsonNumber')
+						{
+							isValid = true;
+						}
+						if(!isValid)
 						{
 							console.PrintfEx(PRINT_NONOTIFY, TEXTCOLOR_RED.."Invalid CVar '"..cvarName.."' found in "..(isCVar ? "" : "default ").."preset '"..preset_name.."'");
 							invalidKeys.Push(cvarName);
@@ -188,7 +194,14 @@ class UV_PresetHandler : StaticEventHandler
 				c.SetBool(UV_JsonBool(e).b);
 				break;
 			case CVar.CVAR_String:
-				c.SetString(UV_JsonString(e).s);
+				if (e is 'UV_JsonNumber')
+				{
+					c.SetString(e.Serialize());
+				}
+				else
+				{
+					c.SetString(UV_JsonString(e).s);
+				}
 				break;
 			default:
 				ThrowAbortException("Unhandled CVar Type for '"..data.cvarname.."'");

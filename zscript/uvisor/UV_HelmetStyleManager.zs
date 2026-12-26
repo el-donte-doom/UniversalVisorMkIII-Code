@@ -7,16 +7,16 @@ class UV_HelmetStyleManager : UV_StyleManagerBase {
 	
 	// Old hardcoded style lists kept for backwards compatibility with old numeric cvars in presets
 	static const String legacyTopStyleIds[] = {
-		"none", "Classic", "MkII", "Dark_Ages", "Republic_Commando",
+		"none", "Doomguy", "MkII", "Dark_Ages", "Republic_Commando",
 		"Space_Marine", "Simple", "Simple_No_Top_Middle", "Metroid",
 		"Plain_Glass", "Hood"
 	};
 	static const String legacyBottomStyleIds[] = {
-		"none", "Classic", "MkII", "Dark_Ages", "Space_Marine",
-		"Simple", "Classic_Top_As_Bottom", "Plain_Glass"
+		"none", "Doomguy", "MkII", "Dark_Ages", "Space_Marine",
+		"Simple", "Doomguy_Top_As_Bottom", "Plain_Glass"
 	};
 	static const String legacyCornersStyleIds[] = {
-		"none", "Classic", "MkII", "Dark_Ages", "Republic_Commando",
+		"none", "Doomguy", "MkII", "Dark_Ages", "Republic_Commando",
 		"Space_Marine", "Simple", "Metroid"
 	};
 	static const String legacySideStyleIds[] = {
