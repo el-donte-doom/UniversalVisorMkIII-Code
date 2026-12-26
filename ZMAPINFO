@@ -5,5 +5,7 @@ gameinfo {
 		"UV_HudVisorStaticGlobals", 
 		"UV_PresetHandler", 
 		"UV_SwaySourceHolder",
-		"UV_HelmetStyleManager"
+		"UV_StyleManagerBase",
+		"UV_HelmetStyleManager",
+		"UV_TacticalOverlayStyleManager"
 }

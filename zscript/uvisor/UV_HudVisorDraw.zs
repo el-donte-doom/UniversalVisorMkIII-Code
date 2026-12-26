@@ -83,29 +83,6 @@ class UV_HudVisorDraw : EventHandler
 	
 	///// UI CONTEXT VARS /////
 	
-	static const string tacticalOverlayStyles[] =
-    {	
-		"None",					// 0
-		"Classic", 	  	  		// 1
-		"Classic_2", 	  	  	// 2
-		"Classic_3", 	  	  	// 3
-		"2016",	 	  	  		// 4
-		"Master_Chief", 	  	// 5
-		"Noble_Six",			// 6
-		"Emile",				// 7
-		"Mister_Chief",  	 	// 8
-		"Republic_Commando",	// 9
-		"Sidelines",			// 10	
-		"Lost_in_Darkness",		// 11
-		"Diamond_Dragon",		// 12
-		"Diamond_Dragon_right",	// 13
-		"Diamond_Dragon_2",		// 14
-		"Metroid",				// 15
-		"Dirt",					// 16
-		"Dirt_clean",			// 17
-		"Corners"				// 18
-    };
-	
 	static const string armorGridShapeTypes[] = 
 	{
 		"Round_Small",			// 0
@@ -193,8 +170,8 @@ class UV_HudVisorDraw : EventHandler
 	ui string styleBottom;
 	ui string styleCorners;
 	ui string styleSideGlass;
-	ui int styleTacticalOverlay_1;
-	ui int styleTacticalOverlay_2;
+	ui string styleTacticalOverlay_1;
+	ui string styleTacticalOverlay_2;
 
 	ui bool translucentGlowStyle;
 	ui Color colorPieceTop;
@@ -834,19 +811,19 @@ class UV_HudVisorDraw : EventHandler
 		}
 		
 		if (showTacticalOverlay) {
-			if (styleTacticalOverlay_1 != 0) {
+			if (styleTacticalOverlay_1 != "none") {
 				DrawFullScreenTexture(texTacticalOverlay_1, alphaTactical_1, 
 					colorTacticalOverlay_1, expandX: hudExpansionX, expandY: hudExpansionY);
 			}
-			if (styleTacticalOverlay_2 != 0) {
+			if (styleTacticalOverlay_2 != "none") {
 				DrawFullScreenTexture(texTacticalOverlay_2, alphaTactical_2, 
 					colorTacticalOverlay_2, expandX: hudExpansionX, expandY: hudExpansionY);
 			}
 		} else if (needsTextureWarmUp) {
-			if (styleTacticalOverlay_1 != 0) {
+			if (styleTacticalOverlay_1 != "none") {
 				DrawFullScreenTexture(texTacticalOverlay_1, 0, colorTacticalOverlay_1);
 			}
-			if (styleTacticalOverlay_2 != 0) {
+			if (styleTacticalOverlay_2 != "none") {
 				DrawFullScreenTexture(texTacticalOverlay_2, 0, colorTacticalOverlay_2);
 			}
 		}
@@ -937,8 +914,9 @@ class UV_HudVisorDraw : EventHandler
 		styleSideGlass = styleManager.ResolveStyleId(
 		    styleManager.styles, Cvar.GetCvar("uvisor_style_side_glass", playerinf).GetString(), UV_HudVisorDraw.PART_SIDE
         );
-		styleTacticalOverlay_1 = Cvar.GetCvar("uvisor_style_tactical_overlay_1", playerinf).GetInt();
-		styleTacticalOverlay_2 = Cvar.GetCvar("uvisor_style_tactical_overlay_2", playerinf).GetInt();
+		UV_TacticalOverlayStyleManager overlayStyleManager = UV_TacticalOverlayStyleManager(StaticEventHandler.Find("UV_TacticalOverlayStyleManager"));
+		styleTacticalOverlay_1 = overlayStyleManager.ResolveStyleId(Cvar.GetCvar("uvisor_style_tactical_overlay_1", playerinf).GetString());
+		styleTacticalOverlay_2 = overlayStyleManager.ResolveStyleId(Cvar.GetCvar("uvisor_style_tactical_overlay_2", playerinf).GetString());
 
 		translucentGlowStyle = Cvar.GetCvar("uvisor_translucent_glow_style", playerinf).GetBool();
 		
@@ -1040,12 +1018,10 @@ class UV_HudVisorDraw : EventHandler
 		texTacticalMarkRight = TexMan.CheckForTexture(commonGraphicsPath .. "Tactical_Marks/Tactical_Mark_Right.png");
 		texGlowTacticalMarkLeft = TexMan.CheckForTexture(commonGraphicsPath .. "Tactical_Marks/Glow_Tactical_Mark_Left.png");
 		texGlowTacticalMarkRight = TexMan.CheckForTexture(commonGraphicsPath .. "Tactical_Marks/Glow_Tactical_Mark_Right.png");
-		String tacticalOverlay_1_Name = tacticalOverlayStyles[Clamp(styleTacticalOverlay_1, 0, tacticalOverlayStyles.Size() - 1)];
-		String tacticalOverlay_2_Name = tacticalOverlayStyles[Clamp(styleTacticalOverlay_2, 0, tacticalOverlayStyles.Size() - 1)];
  		texTacticalOverlay_1 = TexMan
-			.CheckForTexture(commonGraphicsPath .. "Tactical_Lines_Decals/Overlay_" .. tacticalOverlay_1_Name .. ".png");
+			.CheckForTexture(commonGraphicsPath .. "Tactical_Overlays/" .. styleTacticalOverlay_1 .. ".png");
 		texTacticalOverlay_2 = TexMan
-			.CheckForTexture(commonGraphicsPath .. "Tactical_Lines_Decals/Overlay_" .. tacticalOverlay_2_Name .. ".png");
+			.CheckForTexture(commonGraphicsPath .. "Tactical_Overlays/" .. styleTacticalOverlay_2 .. ".png");
 		String armorGridTexturesPath = GetArmorGridTexturesPath();
 		texArmorGrid = TexMan.CheckForTexture(armorGridTexturesPath .. "/armor_grid.png");
 		texArmorGridIdleAnim = TexMan.CheckForTexture(armorGridTexturesPath .. "/armor_grid_idle_anim.png");
