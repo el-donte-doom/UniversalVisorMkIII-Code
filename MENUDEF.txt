@@ -146,10 +146,10 @@ OptionMenu "UV_MENU_STYLE" {
 	StaticText " "
 	UV_StyleSelector "$UVISOR_BOTTOM_CORNERS_PART", "uvisor_style_helmet_corners"
 	StaticText " "
-	UV_StyleSelector "$UVISOR_SIDE_PART", "uvisor_style_side_glass"
+	UV_StyleSelector "$UVISOR_SIDES_PART", "uvisor_style_side_glass"
 	StaticText " "
-	UV_StyleSelector "$UVISOR_TACTICAL_1", "uvisor_style_tactical_overlay_1"
-	UV_StyleSelector "$UVISOR_TACTICAL_2", "uvisor_style_tactical_overlay_2"
+	UV_StyleSelector "$UVISOR_OVERLAY_TACTICAL_1", "uvisor_style_tactical_overlay_1"
+	UV_StyleSelector "$UVISOR_OVERLAY_TACTICAL_2", "uvisor_style_tactical_overlay_2"
 	StaticText " "
 	Option "$UVISOR_ARMOR_GRID_CELL_TYPE", "uvisor_armor_grid_cell_type", "ArmorGridCellTypes"
 	Option "$UVISOR_ARMOR_GRID_SHAPE_TYPE", "uvisor_armor_grid_shape_type", "ArmorGridShapeTypes"
@@ -178,6 +178,7 @@ OptionMenu "UV_MENU_COLORS" {
 	StaticText "-----", LightBlue
 	ColorPicker "$UVISOR_COLOR_PART_BOTTOM", "uvisor_color_part_bottom"
 	ColorPicker "$UVISOR_COLOR_PART_CORNERS", "uvisor_color_part_corners"
+	ColorPicker "$UVISOR_COLOR_PART_SIDES", "uvisor_color_part_sides"
 	StaticText "-----", LightBlue
 	ColorPicker "$UVISOR_GLOW", "uvisor_color_glow"
 	UV_Tooltip ""
@@ -188,8 +189,8 @@ OptionMenu "UV_MENU_COLORS" {
 	ColorPicker "$UVISOR_GLASS", "uvisor_color_glass"
 	Option "$UVISOR_SYNC_GLASS_TACTICAL", "uvisor_sync_glass_tactical_overlay", "YesNo"
 	StaticText "-----", LightBlue
-	ColorPicker "$UVISOR_TACTICAL_1", "uvisor_color_tactical_overlay_1"
-	ColorPicker "$UVISOR_TACTICAL_2", "uvisor_color_tactical_overlay_2"
+	ColorPicker "$UVISOR_OVERLAY_TACTICAL_1", "uvisor_color_tactical_overlay_1"
+	ColorPicker "$UVISOR_OVERLAY_TACTICAL_2", "uvisor_color_tactical_overlay_2"
 	StaticText "-----", LightBlue
 	ColorPicker "$UVISOR_VISOR_CRACKS", "uvisor_color_glass_cracks"
 	StaticText "-----", LightBlue
@@ -269,13 +270,15 @@ OptionMenu "UV_MENU_TOGGLES" {
 	FlagOption "$UVISOR_GLOW", "uvisor_separate_toggles_flags", "OnOff", 4
 	FlagOption "$UVISOR_GLASS", "uvisor_separate_toggles_flags", "OnOff", 5
 	StaticText " "
-	StaticText "$UVISOR_GLASS_SIDES_SUBTITLE", LightBlue
-	FlagOption "$UVISOR_ENABLED", "uvisor_separate_toggles_flags", "OnOff", 6
-	StaticText " "
  	StaticText "$UVISOR_BOTTOM_CORNERS_PART_SUBTITLE", LightBlue
 	FlagOption "$UVISOR_HELMET_PIECE", "uvisor_separate_toggles_flags", "OnOff", 7
 	FlagOption "$UVISOR_GLOW", "uvisor_separate_toggles_flags", "OnOff", 8
 	FlagOption "$UVISOR_GLASS", "uvisor_separate_toggles_flags", "OnOff", 9
+    StaticText " "
+    StaticText "$UVISOR_SIDES_SUBTITLE", LightBlue
+    FlagOption "$UVISOR_HELMET_PIECE", "uvisor_separate_toggles_flags", "OnOff", 10
+    FlagOption "$UVISOR_GLOW", "uvisor_separate_toggles_flags", "OnOff", 11
+    FlagOption "$UVISOR_GLASS", "uvisor_separate_toggles_flags", "OnOff", 6
 	UV_Tooltip ""
 	StaticText "-----", LightBlue
 	Option "$UVISOR_AUTO_HIDE_CORNERS", "uvisor_auto_hide_corners_mode", "AutoHideCorners"

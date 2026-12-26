@@ -118,6 +118,7 @@ class UV_HudVisorDraw : EventHandler
 		PIECE_TOP,
 		PIECE_BOTTOM,
 		PIECE_CORNER,
+		PIECE_SIDE,
 		GLOW,
 		GLASS,
 		ARMOR_GRID,
@@ -135,7 +136,10 @@ class UV_HudVisorDraw : EventHandler
 		UV_ShowGlassSides	= 1 << 6,
 		UV_ShowPieceCorners	= 1 << 7,
 		UV_ShowGlowCorners	= 1 << 8,
-		UV_ShowGlassCorners = 1 << 9
+		UV_ShowGlassCorners = 1 << 9,
+		UV_ShowPieceSides	= 1 << 10,
+		UV_ShowGlowSides	= 1 << 11,
+		UV_SeparateTogglesInitialized = 1 << 12
 	}
 	
 	ui bool initialUIInitDone;
@@ -169,7 +173,7 @@ class UV_HudVisorDraw : EventHandler
 	ui string styleTop;
 	ui string styleBottom;
 	ui string styleCorners;
-	ui string styleSideGlass;
+	ui string styleSides;
 	ui string styleTacticalOverlay_1;
 	ui string styleTacticalOverlay_2;
 
@@ -178,6 +182,7 @@ class UV_HudVisorDraw : EventHandler
 	ui bool syncPieceColors;
 	ui Color colorPieceBottom;
 	ui Color colorPieceCorners;
+	ui Color colorPieceSides;
 	ui Color colorGlow;
 	ui Color baseColorGlow;
 	ui bool syncGlowGlassColors;
@@ -223,7 +228,7 @@ class UV_HudVisorDraw : EventHandler
 	ui int offsetBottom;
 	ui int offsetCornersX;
 	ui int offsetCornersY;
-	ui int offsetSidesGlass;
+	ui int offsetSides;
 	ui int offsetTacticalMarks;
 	const PREVIEW_TRANSITION_TICK = int(0.4 * TICRATE);
 	ui double previewTransitionBlend;
@@ -259,6 +264,8 @@ class UV_HudVisorDraw : EventHandler
 	ui TextureID texPieceBottom;
 	ui TextureID texPieceCornerLeft;
 	ui TextureID texPieceCornerRight;
+	ui TextureID texPieceSideLeft;
+	ui TextureID texPieceSideRight;
 	ui TextureID texTacticalMarkLeft;
 	ui TextureID texTacticalMarkRight;
 	ui TextureID texGlowTacticalMarkLeft;
@@ -267,6 +274,8 @@ class UV_HudVisorDraw : EventHandler
 	ui TextureID texGlowBottom;
 	ui TextureID texGlowCornerLeft;
 	ui TextureID texGlowCornerRight;
+	ui TextureID texGlowSideLeft;
+	ui TextureID texGlowSideRight;
 	ui TextureID texGlassTop;
 	ui TextureID texGlassBottom;
 	ui TextureID texGlassCornerLeft;
@@ -911,7 +920,7 @@ class UV_HudVisorDraw : EventHandler
 		styleCorners = styleManager.ResolveStyleId(
 		    styleManager.styles, Cvar.GetCvar("uvisor_style_helmet_corners", playerinf).GetString(), UV_HudVisorDraw.PART_CORNER
         );
-		styleSideGlass = styleManager.ResolveStyleId(
+		styleSides = styleManager.ResolveStyleId(
 		    styleManager.styles, Cvar.GetCvar("uvisor_style_side_glass", playerinf).GetString(), UV_HudVisorDraw.PART_SIDE
         );
 		UV_TacticalOverlayStyleManager overlayStyleManager = UV_TacticalOverlayStyleManager(StaticEventHandler.Find("UV_TacticalOverlayStyleManager"));
@@ -924,12 +933,15 @@ class UV_HudVisorDraw : EventHandler
 		syncPieceColors = Cvar.GetCvar("uvisor_sync_part_colors", playerinf).GetBool();
 		colorPieceBottom;
 		colorPieceCorners;
+		colorPieceSides;
 		if (syncPieceColors) {
 			colorPieceBottom = colorPieceTop;
 			colorPieceCorners = colorPieceTop;
+			colorPieceSides = colorPieceTop;
 		} else {
 			colorPieceBottom = Cvar.GetCvar("uvisor_color_part_bottom", playerinf).GetString();
 			colorPieceCorners = Cvar.GetCvar("uvisor_color_part_corners", playerinf).GetString();
+			colorPieceSides = Cvar.GetCvar("uvisor_color_part_sides", playerinf).GetString();
 		}
 		
 		colorGlow = Cvar.GetCvar("uvisor_color_glow", playerinf).GetString();
@@ -971,7 +983,16 @@ class UV_HudVisorDraw : EventHandler
 		alphaGlassBottom = Cvar.GetCvar("uvisor_alpha_glass_bottom", playerinf).GetFloat();
 		baseAlphaGlassBottom = alphaGlassBottom;
 		
-		separateTogglesFlags = Cvar.GetCvar("uvisor_separate_toggles_flags", playerinf).GetInt();
+		CVar separateTogglesCvar = Cvar.GetCvar("uvisor_separate_toggles_flags", playerinf);
+		separateTogglesFlags = separateTogglesCvar.GetInt();
+		// One-time migration to enable sides piece and glow as the old cvar config only had glass sides toggle
+		if (!(separateTogglesFlags & UV_SeparateTogglesInitialized)) {
+			if (separateTogglesFlags & UV_ShowGlassSides) {
+				separateTogglesFlags |= UV_ShowPieceSides | UV_ShowGlowSides;
+			}
+			separateTogglesFlags |= UV_SeparateTogglesInitialized;
+			separateTogglesCvar.SetInt(separateTogglesFlags);
+		}
 		autoHideCornersMode = Cvar.GetCvar("uvisor_auto_hide_corners_mode", playerinf).GetInt(); 
 		autoHideCornersScreenSize = Cvar.GetCvar("uvisor_auto_hide_corners_screensize", playerinf).GetInt(); 
 
@@ -1031,17 +1052,21 @@ class UV_HudVisorDraw : EventHandler
 		String topStylePath = helmetGraphicsPath .. styleTop;
 		String bottomStylePath = helmetGraphicsPath .. styleBottom;
 		String cornersStylePath = helmetGraphicsPath .. styleCorners;
-		String sideStylePath = helmetGraphicsPath .. styleSideGlass;
+		String sideStylePath = helmetGraphicsPath .. styleSides;
 		
 		texPieceTop = TexMan.CheckForTexture(topStylePath .. "/Piece_Top.png");
 		texPieceBottom = TexMan.CheckForTexture(bottomStylePath .. "/Piece_Bottom.png");
 		texPieceCornerLeft = TexMan.CheckForTexture(cornersStylePath .. "/Piece_Corner_Left.png");
 		texPieceCornerRight = TexMan.CheckForTexture(cornersStylePath .. "/Piece_Corner_Right.png");
+		texPieceSideLeft = TexMan.CheckForTexture(sideStylePath .. "/Piece_Side_Left.png");
+		texPieceSideRight = TexMan.CheckForTexture(sideStylePath .. "/Piece_Side_Right.png");
 			
 		texGlowTop = TexMan.CheckForTexture(topStylePath .. "/Glow_Top.png");
 		texGlowBottom = TexMan.CheckForTexture(bottomStylePath .. "/Glow_Bottom.png");
 		texGlowCornerLeft = TexMan.CheckForTexture(cornersStylePath .. "/Glow_Corner_Left.png");
 		texGlowCornerRight = TexMan.CheckForTexture(cornersStylePath .. "/Glow_Corner_Right.png");
+		texGlowSideLeft = TexMan.CheckForTexture(sideStylePath .. "/Glow_Side_Left.png");
+		texGlowSideRight = TexMan.CheckForTexture(sideStylePath .. "/Glow_Side_Right.png");
 		
 		texGlassTop = TexMan.CheckForTexture(topStylePath .. "/Glass_Top.png");
 		texGlassBottom = TexMan.CheckForTexture(bottomStylePath .. "/Glass_Bottom.png");
@@ -1125,7 +1150,7 @@ class UV_HudVisorDraw : EventHandler
 		offsetBottom = int(Cvar.GetCvar("uvisor_offset_bottom", playerinf).GetInt() * keep);
 		offsetCornersX = int(Cvar.GetCvar("uvisor_offset_corners_x", playerinf).GetInt() * keep);
 		offsetCornersY = int(Cvar.GetCvar("uvisor_offset_corners_y", playerinf).GetInt() * keep);
-		offsetSidesGlass = int(Cvar.GetCvar("uvisor_offset_sides_glass", playerinf).GetInt() * keep);
+		offsetSides = int(Cvar.GetCvar("uvisor_offset_sides_glass", playerinf).GetInt() * keep);
 	}
 
 	ui void DrawStartupFade() {
@@ -1186,13 +1211,13 @@ class UV_HudVisorDraw : EventHandler
 		Color texColor = BlendColorWithEnvironmentAndPowerups(colorGlass, UV_HudVisorDraw.GLASS);
 		double texAlpha = alphaGlass;
 		double texAlphaBottom = overrideAlphaBottom ? alphaGlassBottom : alphaGlass;
-		if (separateTogglesFlags & UV_ShowGlassSides && styleSideGlass != "none") {
+		if (separateTogglesFlags & UV_ShowGlassSides && styleSides != "none") {
 			DrawHelmetTextureCustom(
 				UV_HudVisorDraw.GLASS,
 				texGlassSideLeft,
 				UV_HudVisorDraw.MIDDLE_LEFT,
 				texColor,
-				offsetX: offsetSidesGlass,
+				offsetX: offsetSides,
 				alphaOverride: texAlpha
 			);
 			DrawHelmetTextureCustom(
@@ -1200,7 +1225,7 @@ class UV_HudVisorDraw : EventHandler
 				texGlassSideRight,
 				UV_HudVisorDraw.MIDDLE_RIGHT,
 				texColor,
-				offsetX: offsetSidesGlass,
+				offsetX: offsetSides,
 				alphaOverride: texAlpha
 			);
 		}
@@ -1297,6 +1322,24 @@ class UV_HudVisorDraw : EventHandler
 				);
 			}
 		}
+		if (separateTogglesFlags & UV_ShowGlowSides && styleSides != "plain_glass" && styleSides != "none") {
+			DrawHelmetTextureCustom(
+				UV_HudVisorDraw.GLOW,
+				texGlowSideLeft,
+				UV_HudVisorDraw.MIDDLE_LEFT,
+				texColor,
+				offsetX: offsetSides,
+				alphaOverride: texAlpha
+			);
+			DrawHelmetTextureCustom(
+				UV_HudVisorDraw.GLOW,
+				texGlowSideRight,
+				UV_HudVisorDraw.MIDDLE_RIGHT,
+				texColor,
+				offsetX: offsetSides,
+				alphaOverride: texAlpha
+			);
+		}
 		if (separateTogglesFlags & UV_ShowGlowTop && styleTop != "plain_glass" && styleTop != "none") {
 			DrawHelmetTextureCustom(
 				UV_HudVisorDraw.GLOW,
@@ -1370,6 +1413,25 @@ class UV_HudVisorDraw : EventHandler
 					optionalWidthScale: widthScaleMarks
 				);
 			}
+		}
+		if (separateTogglesFlags & UV_ShowPieceSides && styleSides != "plain_glass" && styleSides != "none") {
+			Color texColorSides = syncPieceColors
+                        				? texColorTop
+                        				: BlendColorWithEnvironmentAndPowerups(colorPieceSides, UV_HudVisorDraw.PIECE_SIDE);
+			DrawHelmetTextureCustom(
+				UV_HudVisorDraw.PIECE_TOP,
+				texPieceSideLeft,
+				UV_HudVisorDraw.MIDDLE_LEFT,
+				texColorSides,
+				offsetX: offsetSides
+			);
+			DrawHelmetTextureCustom(
+				UV_HudVisorDraw.PIECE_TOP,
+				texPieceSideRight,
+				UV_HudVisorDraw.MIDDLE_RIGHT,
+				texColorSides,
+				offsetX: offsetSides
+			);
 		}
 		if (separateTogglesFlags & UV_ShowPieceTop && styleTop != "plain_glass" && styleTop != "none") {
 			DrawHelmetTextureCustom(
@@ -1551,6 +1613,9 @@ class UV_HudVisorDraw : EventHandler
 			case PIECE_CORNER:
 				texAlpha = alphaPieces;
 				break;
+            case PIECE_SIDE:
+                texAlpha = alphaPieces;
+                break;
 			case GLOW:
 				texAlpha = alphaGlow;
 				if (!translucentGlowStyle) 

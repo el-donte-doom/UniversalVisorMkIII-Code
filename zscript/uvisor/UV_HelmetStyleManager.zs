@@ -99,8 +99,11 @@ class UV_HelmetStyleManager : UV_StyleManagerBase {
 					|| TexMan.CheckForTexture(basePath .. "Glow_Corner_Left.png").Exists()
 					|| TexMan.CheckForTexture(basePath .. "Glow_Corner_Right.png").Exists();
 			case UV_HudVisorDraw.PART_SIDE:
-				// Side is glass-only for now
-				return TexMan.CheckForTexture(basePath .. "Glass_Side_Left.png").Exists()
+				return TexMan.CheckForTexture(basePath .. "Piece_Side_Left.png").Exists()
+					|| TexMan.CheckForTexture(basePath .. "Piece_Side_Right.png").Exists()
+					|| TexMan.CheckForTexture(basePath .. "Glow_Side_Left.png").Exists()
+					|| TexMan.CheckForTexture(basePath .. "Glow_Side_Right.png").Exists()
+					|| TexMan.CheckForTexture(basePath .. "Glass_Side_Left.png").Exists()
 					|| TexMan.CheckForTexture(basePath .. "Glass_Side_Right.png").Exists();
 		}
 		return false;

@@ -292,6 +292,7 @@ class UV_PresetHandler : StaticEventHandler
 		addCVarData('uvisor_sync_part_colors');
 		addCVarData('uvisor_color_part_bottom');
 		addCVarData('uvisor_color_part_corners');
+		addCVarData('uvisor_color_part_sides');
 		addCVarData('uvisor_color_glow');
 		addCVarData('uvisor_translucent_glow_style');
 		addCVarData('uvisor_sync_glow_glass');

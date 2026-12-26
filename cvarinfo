@@ -21,7 +21,7 @@ nosave bool uvisor_preview_no_offsets = true;
 nosave string uvisor_style_helmet_top = "Doomguy";
 nosave string uvisor_style_helmet_bottom = "Doomguy";
 nosave string uvisor_style_helmet_corners = "Doomguy";
-nosave string uvisor_style_side_glass = "plain_glass";
+nosave string uvisor_style_side_glass = "plain_glass"; // includes piece and glow, cvar name kept for backwards compatibility
 nosave string uvisor_style_tactical_overlay_1 = "Doomguy_1";
 nosave string uvisor_style_tactical_overlay_2 = "none";
 nosave int uvisor_armor_grid_cell_type = 1;
@@ -34,6 +34,7 @@ nosave color uvisor_color_part_top = "8b 8b 8b";
 nosave bool uvisor_sync_part_colors = true;
 nosave color uvisor_color_part_bottom = "FF FF FF";
 nosave color uvisor_color_part_corners = "FF FF FF";
+nosave color uvisor_color_part_sides = "8b 8b 8b";
 nosave color uvisor_color_glow = "FF FF FF";
 nosave bool uvisor_translucent_glow_style = false;
 nosave bool uvisor_sync_glow_glass = false;
@@ -70,7 +71,7 @@ nosave float uvisor_width_scale_corners = 1.0;
 
 
 // Separate Toggles
-nosave int uvisor_separate_toggles_flags = 1023;
+nosave int uvisor_separate_toggles_flags = 8191;
 nosave int uvisor_auto_hide_corners_mode = 0;
 nosave int uvisor_auto_hide_corners_screensize = 11;
 
