@@ -237,6 +237,16 @@ class UV_UserPresetsMenu : OptionMenu
 		Array<String> keys;
 		
 		handler.presets.GetKeysInto(keys);
+		// Sort alphabetically case-insensitive
+		for (int i = 1; i < keys.Size(); i++) {
+			String currentPreset = keys[i];
+			int j = i - 1;
+			while (j >= 0 && UV_SmallUtils.CompareNoCase(keys[j], currentPreset) > 0) {
+				keys[j + 1] = keys[j];
+				j--;
+			}
+			keys[j + 1] = currentPreset;
+		}
 		let n = keys.Size();
 		if (n > 0) 
 		{
