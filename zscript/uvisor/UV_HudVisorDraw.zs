@@ -2617,9 +2617,6 @@ class UV_HudVisorDraw : EventHandler
 					isPowerupInverseMapOn = true;
 				} else if (invItem is 'PowerIronfeet') { // Radsuits
 					radSuitOn = true;
-				} else if (invItem is 'PowerInvisibility') {
-					invisEffectOn = true; 
-					// for some reason invis isBlinking() isn't really synced with visual blinking, so not using blink check for it
 				} else if (IsItemNightVision(invItem)) {
 					nightVisionOn = true;
 					if (invItem is PB_NightVisionClass) {
@@ -2668,6 +2665,10 @@ class UV_HudVisorDraw : EventHandler
 			if (IsDemonPlayerFlag(invItem)) { // BD demon morphs
 				isDemonPlayer = true;
 			}
+			if (IsInvisItemActive(invItem)) {
+                invisEffectOn = true;
+                // for some reason invis isBlinking() isn't really synced with visual blinking, so not using blink check for it
+            }
 			
 			invItem = invItem.Inv; // Move to the next item
 		}
@@ -2684,6 +2685,19 @@ class UV_HudVisorDraw : EventHandler
 	bool IsItemNightVision(Inventory invItem) {
 		name DD_NightVisionClass = 'PowerNightVisionMode';
 		return invItem is 'PowerLightamp' || (globals.isDD_Loaded && invItem is DD_NightVisionClass);
+	}
+
+	bool IsInvisItemActive(Inventory invItem) {
+	    if (invItem is 'PowerInvisibility') {
+	        return true;
+	    }
+	    if (globals.isPB_Loaded) {
+	        name pbxCloakTokenName = 'PBX_CloakToken';
+	        if (invItem is pbxCloakTokenName && playerinf.mo.GetRenderStyle() == STYLE_Subtract) {
+	            return true;
+	        }
+	    }
+	    return false;
 	}
 	
 	void UpdateLightState(Vector3 point, double playerViewYaw, double playerViewPitch) {
