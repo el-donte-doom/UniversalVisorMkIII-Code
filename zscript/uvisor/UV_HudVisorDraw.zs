@@ -235,6 +235,7 @@ class UV_HudVisorDraw : EventHandler
 	ui double previewTransitionStartTicks;
 	ui double previewTransitionStartBlend;
 	ui bool isPreviewActive;
+	ui bool styleOffsetPreviewInitialized;
 	ui float widthScaleBottom;
 	ui float widthScaleCorners;
 	
@@ -693,6 +694,10 @@ class UV_HudVisorDraw : EventHandler
 		if ((hideHelmetInThirdPerson && isThirdPerson) || isDemonPlayer) {
 			return;
 		}
+
+		// Refresh scale here so resolution changes apply even without opening a menu
+		scaleFactorWidth = double(Screen.GetWidth()) / BASE_SCREEN_WIDTH;
+		scaleFactorHeight = double(Screen.GetHeight()) / BASE_SCREEN_HEIGHT;
 		
 		if (Menu.GetCurrentMenu() != null || consolestate) {
 			EventHandler.SendNetworkEvent("Menu_Opened"); // Notify play context that menu was opened to update some play vars
@@ -784,6 +789,7 @@ class UV_HudVisorDraw : EventHandler
 		}
 		
 		FracTicGlobal = e.FracTic;
+		UpdateStyleOffsetPreview();
 
 		UpdateUiSwayVars();
 		
@@ -900,10 +906,6 @@ class UV_HudVisorDraw : EventHandler
     }
 	
 	ui void InitUiVars() {
-		scaleFactorWidth = double(Screen.GetWidth()) / BASE_SCREEN_WIDTH;
-		// Manual scaling and positioning, because we're not extending BaseStatusBar (to draw along with existing HUDs)
-		scaleFactorHeight = double(Screen.GetHeight()) / BASE_SCREEN_HEIGHT;
-		
 		int mainVisualFlagsUI = Cvar.GetCvar("uvisor_main_visual_flags", playerinf).GetInt();
 		int mainGameplayFlagsUI = Cvar.GetCvar("uvisor_main_gameplay_flags", playerinf).GetInt();
 		showPieces = mainVisualFlagsUI & UV_ShowPieces;
@@ -1005,7 +1007,6 @@ class UV_HudVisorDraw : EventHandler
 		autoHideCornersMode = Cvar.GetCvar("uvisor_auto_hide_corners_mode", playerinf).GetInt(); 
 		autoHideCornersScreenSize = Cvar.GetCvar("uvisor_auto_hide_corners_screensize", playerinf).GetInt(); 
 
-        UpdateStyleOffsetPreview();
 		offsetTacticalMarks = Cvar.GetCvar("uvisor_offset_tactical_marks", playerinf).GetInt();
 		widthScaleBottom = Cvar.GetCvar("uvisor_width_scale_bottom", playerinf).GetFloat();
 		widthScaleCorners = Cvar.GetCvar("uvisor_width_scale_corners", playerinf).GetFloat();
@@ -1113,6 +1114,7 @@ class UV_HudVisorDraw : EventHandler
 			uiSwayOffY = UV_SmallUtils.InterpolateValue(OldSwayOffY, SwayOffY, FracTicGlobal);
 			hudExpansionX = 0;
 			hudExpansionY = 0;
+			forwardOfsHelmet = 0;
 			swayMarginX = scaledMaxSwayX;
 			swayMarginY = scaledMaxSwayY;
 			swaySourceName = DEFAULT_SWAY_SOURCE_NAME;
@@ -1130,9 +1132,14 @@ class UV_HudVisorDraw : EventHandler
 
 	// Smooth transition from current offset to 0 when entering Style submenu (and vice versa when leaving it)
 	ui void UpdateStyleOffsetPreview() {
+		Menu currentMenu = Menu.GetCurrentMenu();
+		bool menuOpen = currentMenu != null || consolestate;
+		if (styleOffsetPreviewInitialized && !menuOpen
+				&& !isPreviewActive && previewTransitionBlend <= 0.0) {
+			return;
+		}
 		bool needPreview = false;
 		if (Cvar.GetCvar("uvisor_preview_no_offsets", playerinf).GetBool()) {
-			Menu currentMenu = Menu.GetCurrentMenu();
 			if (currentMenu != null) {
 				OptionMenu optionMenu = OptionMenu(currentMenu);
 				if (optionMenu != null && optionMenu.mDesc != null
@@ -1141,25 +1148,23 @@ class UV_HudVisorDraw : EventHandler
 				}
 			}
 		}
-
 		double now = double(gametic) + FracTicGlobal;
 		if (needPreview != isPreviewActive) {
 			isPreviewActive = needPreview;
 			previewTransitionStartTicks = now;
 			previewTransitionStartBlend = previewTransitionBlend;
 		}
-
 		double targetBlend = isPreviewActive ? 1.0 : 0.0;
 		double progress = Clamp((now - previewTransitionStartTicks) / PREVIEW_TRANSITION_TICK, 0.0, 1.0);
 		previewTransitionBlend = previewTransitionStartBlend
 			+ (targetBlend - previewTransitionStartBlend) * progress;
-
 		double keep = 1.0 - previewTransitionBlend;
 		offsetTop = int(Cvar.GetCvar("uvisor_offset_top", playerinf).GetInt() * keep);
 		offsetBottom = int(Cvar.GetCvar("uvisor_offset_bottom", playerinf).GetInt() * keep);
 		offsetCornersX = int(Cvar.GetCvar("uvisor_offset_corners_x", playerinf).GetInt() * keep);
 		offsetCornersY = int(Cvar.GetCvar("uvisor_offset_corners_y", playerinf).GetInt() * keep);
 		offsetSides = int(Cvar.GetCvar("uvisor_offset_sides_glass", playerinf).GetInt() * keep);
+		styleOffsetPreviewInitialized = true;
 	}
 
 	ui void DrawStartupFade() {
@@ -1197,7 +1202,7 @@ class UV_HudVisorDraw : EventHandler
 		if (armorGridDamageAnimTicker > 0 && gridDamageFeedbackEnabled) {
 			// Calc alpha ratio for usual grid (may be a combo of two idle textures) and damage grid 
 			double usualGridAlphaInterpolated 
-				= alphaArmorGrid * UV_SmallUtils.InterpolateValue(prevUsualArmorGridAlpha, usualArmorGridAlpha, FracTicGlobal);
+				= UV_SmallUtils.InterpolateValue(prevUsualArmorGridAlpha, usualArmorGridAlpha, FracTicGlobal);
 			double damageGridAlphaInterpolated 
 				= alphaArmorGrid * UV_SmallUtils.InterpolateValue(prevDamageArmorGridAlpha, damageArmorGridAlpha, FracTicGlobal);
 			gridImage_1_AlphaInter *= usualGridAlphaInterpolated;
@@ -1590,8 +1595,7 @@ class UV_HudVisorDraw : EventHandler
 		double texWidth = ceil(origWidth * scaleFactorWidth); // without ceil it could be 1559.9996 instead of 1600 which will not pass next check
 		texWidth *= optionalWidthScale;
 		double diffSwayTex = Screen.GetWidth() + swayMarginX * 2 - texWidth;
-		if ((helmetSwayEnabled || helmetShakeEnabled)
-				&& diffSwayTex <= swayMarginX * 2 // if scaled texture width equals screenwidth or is a bit bigger (but not bigger than swayMarginX * 2)
+		if (diffSwayTex <= swayMarginX * 2 // if scaled texture width equals screenwidth or is a bit bigger (but not bigger than swayMarginX * 2)
 				&& diffSwayTex > 0 // and if not already big enough
 				&& (anchor == UV_HudVisorDraw.TOP_MIDDLE || anchor == UV_HudVisorDraw.BOTTOM_MIDDLE)) {
 			texWidth += diffSwayTex; // increase its width to get extra space for swaying
@@ -1599,8 +1603,7 @@ class UV_HudVisorDraw : EventHandler
 		double texHeight = ceil(origHeight * scaleFactorHeight);
 		texHeight *= optionalHeightScale;
 		diffSwayTex = Screen.GetHeight() + swayMarginY * 2 - texHeight;
-		if ((helmetSwayEnabled || helmetShakeEnabled) 
-				&& diffSwayTex <= swayMarginY * 2
+		if (diffSwayTex <= swayMarginY * 2
 				&& diffSwayTex > 0
 				&& (anchor == UV_HudVisorDraw.MIDDLE_LEFT || anchor == UV_HudVisorDraw.MIDDLE_RIGHT)) {
 			texHeight += swayMarginY * 2;
@@ -1692,72 +1695,36 @@ class UV_HudVisorDraw : EventHandler
 		double x = 0, y = 0;
 		switch (anchor) {
 			case TOP_LEFT:
-				x = 0 - offsetX;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					x -= swayMarginX;
-				}
-				y = 0 - offsetY;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					y -= swayMarginY;
-				}
+				x = 0 - offsetX - swayMarginX;
+				y = 0 - offsetY - swayMarginY;
 				break;
 			case TOP_MIDDLE:
 				x = Screen.GetWidth() / 2.0 - texWidth / 2.0;
-				y = 0 - offsetY;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					y -= swayMarginY;
-				}
+				y = 0 - offsetY - swayMarginY;
 				break;
 			case TOP_RIGHT:
-				x = Screen.GetWidth() - texWidth + offsetX;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					x += swayMarginX;
-				}
-				y = 0 - offsetY;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					y -= swayMarginY;
-				}
+				x = Screen.GetWidth() - texWidth + offsetX + swayMarginX;
+				y = 0 - offsetY - swayMarginY;
 				break;
 			case MIDDLE_LEFT:
-				x = 0 - offsetX;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					x -= swayMarginX;
-				}
+				x = 0 - offsetX - swayMarginX;
 				y = Screen.GetHeight() / 2.0 - texHeight / 2.0;
 				break;
 			case MIDDLE_RIGHT:
-				x = Screen.GetWidth() - texWidth + offsetX;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					x += swayMarginX;
-				}
+				x = Screen.GetWidth() - texWidth + offsetX + swayMarginX;
 				y = Screen.GetHeight() / 2.0 - texHeight / 2.0;
 				break;
 			case BOTTOM_LEFT:
-				x = 0 - offsetX;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					x -= swayMarginX;
-				}
-				y = Screen.GetHeight() - texHeight + offsetY;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					y += swayMarginY;
-				}
+				x = 0 - offsetX - swayMarginX;
+				y = Screen.GetHeight() - texHeight + offsetY + swayMarginY;
 				break;
 			case BOTTOM_MIDDLE:
 				x = Screen.GetWidth() / 2.0 - texWidth / 2.0;
-				y = Screen.GetHeight() - texHeight + offsetY;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					y += swayMarginY;
-				}
+				y = Screen.GetHeight() - texHeight + offsetY + swayMarginY;
 				break;
 			case BOTTOM_RIGHT:
-				x = Screen.GetWidth() - texWidth + offsetX;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					x += swayMarginX;
-				}
-				y = Screen.GetHeight() - texHeight + offsetY;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					y += swayMarginY;
-				}
+				x = Screen.GetWidth() - texWidth + offsetX + swayMarginX;
+				y = Screen.GetHeight() - texHeight + offsetY + swayMarginY;
 				break;
 		}
 		return x, y;
@@ -2172,6 +2139,8 @@ class UV_HudVisorDraw : EventHandler
 			initialPlayInitDone = true;
 		}
 
+		UpdatePlayScreenScales();
+
 		UpdateBulletTimeState();
 
 		CheckPowersAndVehicles();
@@ -2313,6 +2282,19 @@ class UV_HudVisorDraw : EventHandler
 		
 		CheckAmmo();
 	}
+
+	// Refresh scale here so resolution changes apply even without opening a menu
+	void UpdatePlayScreenScales() {
+		scaleFactorWidthPlay = double(Screen.GetWidth()) / BASE_SCREEN_WIDTH;
+		scaleFactorHeightPlay = double(Screen.GetHeight()) / BASE_SCREEN_HEIGHT;
+		if (helmetSwayEnabled || helmetShakeEnabled) {
+			scaledMaxSwayX = MaxSwayX * scaleFactorWidthPlay;
+			scaledMaxSwayY = MaxSwayY * scaleFactorHeightPlay;
+		} else {
+			scaledMaxSwayX = 0;
+			scaledMaxSwayY = 0;
+		}
+	}
 	
 	void InitPlayVars() {
 		mainGameplayFlagsPlay = Cvar.GetCvar("uvisor_main_gameplay_flags", playerinf).GetInt();
@@ -2333,17 +2315,11 @@ class UV_HudVisorDraw : EventHandler
 		JumpSwayIntensity = Cvar.GetCVar("uvisor_jump_sway_intensity", playerinf).GetFloat();
 		helmetShakeEnabled = Cvar.GetCvar("uvisor_shaking", playerinf).GetBool();
 		ShakeSensitivity = Cvar.GetCVar("uvisor_shaking_sensitivity", playerinf).GetFloat();
-		scaleFactorWidthPlay = double(Screen.GetWidth()) / BASE_SCREEN_WIDTH;
-		scaleFactorHeightPlay = double(Screen.GetHeight()) / BASE_SCREEN_HEIGHT;
-		if (helmetSwayEnabled || helmetShakeEnabled) {
-			scaledMaxSwayX = MaxSwayX * scaleFactorWidthPlay;
-			scaledMaxSwayY = MaxSwayY * scaleFactorHeightPlay;
-		} else {
+		if (!helmetSwayEnabled && !helmetShakeEnabled) {
 			MaxSwayX = 0;
 			MaxSwayY = 0;
-			scaledMaxSwayX = 0;
-			scaledMaxSwayY = 0;
 		}
+		UpdatePlayScreenScales();
 		
 		cracksBasis = Cvar.GetCvar("uvisor_cracks_basis", playerinf).GetInt();
 		cracksHP_Offset = Cvar.GetCvar("uvisor_cracks_health_offset", playerinf).GetInt();
@@ -3294,7 +3270,7 @@ class UV_HudVisorDraw : EventHandler
 	}
 	
 	void InitBloodSplash(Color newBloodColor) {
-		int afterNewId = (newBloodSplashNumber < bloodMaxCount - 1) ? (newBloodSplashNumber + 1) : 0;
+		UpdatePlayScreenScales();
 		if (timedAutoWiperTics <= 0 && !timedAutoWiperWasActive && screenWiperMode == 1) {
 			if (bloodLifeTime <= 0) {
 				timedAutoWiperTics = 1; // kinda instant wipe, 0 would require many changes in logic
@@ -3307,8 +3283,7 @@ class UV_HudVisorDraw : EventHandler
 			}
 			timedAutoWiperWasActive = true;
 		}
-		
-		if (currentBloodSplashes[afterNewId] && currentBloodSplashes[afterNewId].fadeOutTicker > 0) {
+		if (currentBloodSplashes[newBloodSplashNumber] && currentBloodSplashes[newBloodSplashNumber].fadeOutTicker > 0) {
 			if (screenWiperAnimTicker <= 0 && screenWiperMode >= 1) {
 				StartScreenWiper();
 			}
@@ -3342,10 +3317,13 @@ class UV_HudVisorDraw : EventHandler
 		bs.coordinates.x = bs.origCoords.x + widthDecrease / 2;
 		bs.coordinates.y = bs.origCoords.y + heightDecrease / 2;
 		bs.prevCoordinates.x = bs.origCoords.x + w / 2;
-		bs.prevCoordinates.y = bs.origCoords.y + w / 2;
+		bs.prevCoordinates.y = bs.origCoords.y + h / 2;
 		
 		currentBloodSplashes[newBloodSplashNumber] = bs;
-		newBloodSplashNumber = afterNewId;
+		newBloodSplashNumber++;
+        if (newBloodSplashNumber >= bloodMaxCount) {
+            newBloodSplashNumber = 0;
+        }
 	}
 	
 	void UpdateBloodSplashesData() {
@@ -3900,7 +3878,7 @@ class UV_HudVisorDraw : EventHandler
 	}
 	
 	void DoArmorDepletedSound() {
-		if (armorDepletedVolume <= 0 && level.time < 1) {
+		if (armorDepletedVolume <= 0 || level.time < 1) {
 			return;
 		}
 		S_StartSound("uvisor_shield_depleted", CHAN_AUTO, volume: armorDepletedVolume, pitch: GetBulletTimeSoundPitchStart());
