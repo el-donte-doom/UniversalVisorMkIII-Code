@@ -679,10 +679,6 @@ class UV_HudVisorDraw : EventHandler
             return;
 		}
 			
-		if (Cvar.GetCvar("uvisor_mod_enabled", playerinf).GetBool() == 0) {
-			return;
-		}
-				
 		if (gamestate != GS_LEVEL) {
             return; // Prevent drawing helmet in main menu with mods overriding Titlemap
 		}
@@ -690,7 +686,20 @@ class UV_HudVisorDraw : EventHandler
 		if (!initialPlayInitDone) {
 			return; // In case a map was started with disabled mod and then it was turned on
 		}
-	
+		bool menuOpen = Menu.GetCurrentMenu() != null || consolestate;
+		if (menuOpen) {
+			EventHandler.SendNetworkEvent("Menu_Opened"); // Notify play context that menu was opened to update some play vars
+			// Update these vars only on startup, savegame load or in options menu or console, no need in the actual gameplay
+			InitUiVars();
+		}
+
+		FracTicGlobal = e.FracTic;
+		UpdateStyleOffsetPreview();
+
+		if (Cvar.GetCvar("uvisor_mod_enabled", playerinf).GetBool() == 0) {
+			return;
+		}
+
 		if ((hideHelmetInThirdPerson && isThirdPerson) || isDemonPlayer) {
 			return;
 		}
@@ -698,12 +707,8 @@ class UV_HudVisorDraw : EventHandler
 		// Refresh scale here so resolution changes apply even without opening a menu
 		scaleFactorWidth = double(Screen.GetWidth()) / BASE_SCREEN_WIDTH;
 		scaleFactorHeight = double(Screen.GetHeight()) / BASE_SCREEN_HEIGHT;
-		
-		if (Menu.GetCurrentMenu() != null || consolestate) {
-			EventHandler.SendNetworkEvent("Menu_Opened"); // Notify play context that menu was opened to update some play vars
-			// Update these vars only on startup, savegame load or in options menu or console, no need in the actual gameplay
-			InitUiVars();
-		} else if (!initialUIInitDone) {
+
+		if (!menuOpen && !initialUIInitDone) {
 			InitUiVars();
 			needsTextureWarmUp = true; 
 			// needsTextureWarmUp: draw fullscreen textures with alpha 0 to avoid stutter when they're firstly drawn midgame
@@ -713,7 +718,7 @@ class UV_HudVisorDraw : EventHandler
 		if (doingHelmetEquipAnim)
 			return;
 		
-		if (prevGametic != gametic || Menu.GetCurrentMenu() != null || consolestate || !initialUIInitDone) {
+		if (prevGametic != gametic || menuOpen || !initialUIInitDone) {
 			// Calculations which better be in UI context to instantly update hud when changing options in the menu
 			// (e.g. gameplay color steps)
 			// But for performance do them only each gametic (not FracTic) like in WorldTick
@@ -788,9 +793,6 @@ class UV_HudVisorDraw : EventHandler
 			//// prevGametic is incremented in another block later
 		}
 		
-		FracTicGlobal = e.FracTic;
-		UpdateStyleOffsetPreview();
-
 		UpdateUiSwayVars();
 		
 		if (screenWiperAnimTicker > 0) {
@@ -1293,19 +1295,23 @@ class UV_HudVisorDraw : EventHandler
 	ui void DrawGlow() {
 		Color texColor = BlendColorWithEnvironmentAndPowerups(colorGlow, UV_HudVisorDraw.GLOW);
 		double texAlpha = alphaGlow;
-		if (pulseActive) {
-			targetPulseAlpha = alphaGlow * (sin(pulseTime) * 0.5 + 0.5);
-			texAlpha = UV_SmallUtils.InterpolateValue(prevPulseAlpha, targetPulseAlpha, FracTicGlobal);
-			prevPulseAlpha = texAlpha;
-		}
+        if (pulseActive) {
+            if (prevGametic != gametic) {
+                prevPulseAlpha = targetPulseAlpha;
+            }
+            targetPulseAlpha = alphaGlow * (sin(pulseTime) * 0.5 + 0.5);
+            texAlpha = UV_SmallUtils.InterpolateValue(prevPulseAlpha, targetPulseAlpha, FracTicGlobal);
+        }
 		double texAlphaBottom;
 		if (overrideAlphaBottom) {
 			texAlphaBottom = alphaGlowBottom;
-			if (pulseActive) {
- 				targetPulseAlphaBottom = alphaGlowBottom * (sin(pulseTime) * 0.5 + 0.5);
-				texAlphaBottom = UV_SmallUtils.InterpolateValue(prevPulseAlphaBottom, targetPulseAlphaBottom, FracTicGlobal);
-				prevPulseAlphaBottom = texAlphaBottom;
-			}
+            if (pulseActive) {
+                if (prevGametic != gametic) {
+                    prevPulseAlphaBottom = targetPulseAlphaBottom;
+                }
+                targetPulseAlphaBottom = alphaGlowBottom * (sin(pulseTime) * 0.5 + 0.5);
+                texAlphaBottom = UV_SmallUtils.InterpolateValue(prevPulseAlphaBottom, targetPulseAlphaBottom, FracTicGlobal);
+            }
 		} else {
 			texAlphaBottom = texAlpha;
 		}
@@ -3869,6 +3875,8 @@ class UV_HudVisorDraw : EventHandler
 				breathSpeed = 2;
 			} else if (playerinf.health > 0) {
 				breathSpeed = 3;
+			} else {
+			    return;
 			}
 			string breathSound = "uvisor_br_" .. breathFileLetter .. "_" .. breathSpeed;
 			playerinf.mo.A_StartSound(breathSound, breathSoundChannel, volume: breathVolume, attenuation: ATTN_STATIC, pitch: GetBulletTimeSoundPitchStart());
