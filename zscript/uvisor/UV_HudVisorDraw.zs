@@ -2265,8 +2265,11 @@ class UV_HudVisorDraw : EventHandler
 		prevBreathVolume = breathVolume;
 		prevBreathVoice = breathVoice;
 		prevBulletTimeSoundPitch = GetBulletTimeSoundPitchStart();
+
+		OldSwayOffX = SwayOffX;
+		OldSwayOffY = SwayOffY;
 		
-		if (helmetShakeEnabled) {
+		if (helmetShakeEnabled && ShakeIntensity > 0.01) {
 			DoHelmetShaking();
 		} else {
 			shakeSlowAccumulator = 0;
@@ -2280,9 +2283,11 @@ class UV_HudVisorDraw : EventHandler
 		} else {
 			SwayOffX = 0;
 			SwayOffY = 0;
-			OldSwayOffX = 0;
-			OldSwayOffY = 0;
 		}
+
+        // UI doesn't care about sway/shake ratio and should just use total values
+        SwayOffX = SwayOffX + ShakeOffsetX;
+        SwayOffY = SwayOffY + ShakeOffsetY;
 		
 		if (pData.cracksLevel > pData.prevCracksLevel && (mainGameplayFlagsPlay & UV_ShowGlassCracks)
 				&& cracksVolume > 0 && initalCracksUpdateDone && (prevCracksBasis == cracksBasis)) {
@@ -3620,17 +3625,10 @@ class UV_HudVisorDraw : EventHandler
 			
 			// Decrease shaking gradually (decay)
 			ShakeIntensity *= 0.85;
-		} else {
-			shakeSlowAccumulator = 0;
-			ShakeIntensity = 0;
-			ShakeOffsetX = 0;
-			ShakeOffsetY = 0;
 		}
 	}
 	
 	void DoHelmetSwaying() {
-		OldSwayOffX = SwayOffX;
-		OldSwayOffY = SwayOffY;
 		double rawSwayX = (playerinf.mo.angle - PrevAngle) * 0.6 * cameraSwayMultX;
 		double rawSwayY = -(playerinf.mo.pitch - PrevPitch) * 0.8 * cameraSwayMultY;
 		bool IsGrounded = playerinf.mo.pos.Z <= playerinf.mo.floorZ + 0.001;
@@ -3807,10 +3805,6 @@ class UV_HudVisorDraw : EventHandler
 				ShakeOffsetY *= scaleY;
 			}
 		}
-		
-		// UI doesn't care about sway/shake ratio and should just use total values
-		SwayOffX = SwayOffX + ShakeOffsetX;
-		SwayOffY = SwayOffY + ShakeOffsetY;
 		 
 		wasGrounded = IsGrounded;
 		PrevVelZ = playerinf.mo.vel.Z;
