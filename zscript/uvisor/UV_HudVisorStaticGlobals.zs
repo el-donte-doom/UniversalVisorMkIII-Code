@@ -13,6 +13,7 @@ class UV_HudVisorStaticGlobals: StaticEventHandler {
 	bool isHellriderLoaded;
 	bool isHellriderVengefulLoaded;
 	bool isDoomDeluxeLoaded;
+	bool isFunnyProjectLoaded;
 	bool isBoltgunZDoomLoaded;
 	bool isNightVisionPackLoaded;
 	
@@ -86,6 +87,7 @@ class UV_HudVisorStaticGlobals: StaticEventHandler {
 // 		console.printf("isHellriderLoaded: " .. isHellriderLoaded);
 // 		console.printf("isHellriderVengefulLoaded: " .. isHellriderVengefulLoaded);
 // 		console.printf("isDoomDeluxeLoaded: " .. isDoomDeluxeLoaded);
+//		console.printf("isFunnyProjectLoaded: " .. isFunnyProjectLoaded);
 // 		console.printf("isBoltgunZDoomLoaded: " .. isBoltgunZDoomLoaded);
 // 		console.printf("isNightVisionPackLoaded: " .. isNightVisionPackLoaded);
 	}
@@ -143,6 +145,8 @@ class UV_HudVisorStaticGlobals: StaticEventHandler {
 				isHellriderVengefulLoaded = true;
 			} else if (playerClassName == 'PerkDPlayer') {
 				isDoomDeluxeLoaded = true;
+			} else if (playerClassName == '93_DoomMarine') {
+				isFunnyProjectLoaded = true;
 			} else if (isBoltgunZDoomActorClass) {
 				isBoltgunZDoomLoaded = true;
 			}
