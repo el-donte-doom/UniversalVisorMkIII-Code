@@ -1112,13 +1112,21 @@ class UV_HudVisorDraw : EventHandler
 			swaySourceName = src.sourceName;
 			CVar.GetCVar("uvisor_alt_sway_source_on").SetBool(true);
 		} else { // use default Mk III swaying (calculated in DoHelmetSwaying)
-			uiSwayOffX = UV_SmallUtils.InterpolateValue(OldSwayOffX, SwayOffX, FracTicGlobal);
-			uiSwayOffY = UV_SmallUtils.InterpolateValue(OldSwayOffY, SwayOffY, FracTicGlobal);
+			// Compensate for a resolution change in the menu
+			double uiSwayScaleX = scaleFactorWidthPlay > 0.0 ? scaleFactorWidth / scaleFactorWidthPlay : 1.0;
+			double uiSwayScaleY = scaleFactorHeightPlay > 0.0 ? scaleFactorHeight / scaleFactorHeightPlay : 1.0;
+			uiSwayOffX = UV_SmallUtils.InterpolateValue(OldSwayOffX, SwayOffX, FracTicGlobal) * uiSwayScaleX;
+			uiSwayOffY = UV_SmallUtils.InterpolateValue(OldSwayOffY, SwayOffY, FracTicGlobal) * uiSwayScaleY;
 			hudExpansionX = 0;
 			hudExpansionY = 0;
 			forwardOfsHelmet = 0;
-			swayMarginX = scaledMaxSwayX;
-			swayMarginY = scaledMaxSwayY;
+			if (helmetSwayEnabled || helmetShakeEnabled) {
+				swayMarginX = MaxSwayX * scaleFactorWidth;
+				swayMarginY = MaxSwayY * scaleFactorHeight;
+			} else {
+				swayMarginX = 0;
+				swayMarginY = 0;
+			}
 			swaySourceName = DEFAULT_SWAY_SOURCE_NAME;
 			CVar.GetCVar("uvisor_alt_sway_source_on").SetBool(false);
 		}
@@ -2393,6 +2401,10 @@ class UV_HudVisorDraw : EventHandler
 			globals.SetDefaultBloodSaturationMultiplier();
 			globals.checkedLoadedMod = true;
 		}
+
+		// Prevent spikes after menu or sway source changes
+		PrevAngle = playerinf.mo.angle;
+		PrevPitch = playerinf.mo.pitch;
 	}
 	
 	override void WorldThingDamaged(WorldEvent e) {
@@ -3627,7 +3639,7 @@ class UV_HudVisorDraw : EventHandler
 	}
 	
 	void DoHelmetSwaying() {
-		double rawSwayX = (playerinf.mo.angle - PrevAngle) * 0.6 * cameraSwayMultX;
+		double rawSwayX = Actor.deltaangle(PrevAngle, playerinf.mo.angle) * 0.6 * cameraSwayMultX;
 		double rawSwayY = -(playerinf.mo.pitch - PrevPitch) * 0.8 * cameraSwayMultY;
 		bool IsGrounded = playerinf.mo.pos.Z <= playerinf.mo.floorZ + 0.001;
 		bool justJumped = wasGrounded && !IsGrounded;
@@ -3645,7 +3657,7 @@ class UV_HudVisorDraw : EventHandler
 				double delta = now - lastBobTime;
 				lastBobTime = now;
 				slowBobTimer += delta * GetBulletTimeMovementFraction();
-				double period = 1 / SwayBobFreq; // cvar?
+				double period = 1 / max(SwayBobFreq, 0.01);
 				double t = slowBobTimer - period * floor(slowBobTimer / period);
 				t = t / period;
 				// Triangle wave: 0 -> 1 -> 0 -> -1 -> 0
