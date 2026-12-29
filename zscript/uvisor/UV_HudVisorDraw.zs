@@ -617,7 +617,7 @@ class UV_HudVisorDraw : EventHandler
 	double prevClipRatioInverted;
 	int screenWiperMode;
 	double timedAutoWiperTics;
-	const TIMED_AUTO_WIPER_ADD_TICKS = int(0.58 * TICRATE);
+	const TIMED_AUTO_WIPER_ADD_TICKS = int(0.32 * TICRATE);
 	bool timedAutoWiperWasActive;
 	
 	// Sounds
