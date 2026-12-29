@@ -134,4 +134,12 @@ class UV_SmallUtils abstract {
 		if (lenA > lenB) return 1;
 		return 0;
 	}
+
+	clearscope static String GetTexResPath(int texRes) {
+		if (texRes == 0)
+			return "High_Res";
+		if (texRes == 1)
+			return "Med_Res";
+		return "Low_Res";
+	}
 }

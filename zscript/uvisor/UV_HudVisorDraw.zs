@@ -222,7 +222,6 @@ class UV_HudVisorDraw : EventHandler
 	ui int separateTogglesFlags;
 	ui int autoHideCornersMode;
 	ui int autoHideCornersScreenSize;
-	ui bool showGlassSides;
 	
 	ui int offsetTop;
 	ui int offsetBottom;
@@ -590,7 +589,6 @@ class UV_HudVisorDraw : EventHandler
 	const BLOOD_FADE_IN_TICS = 5;
 	const BLOOD_MAX_SPLASHES = 50;
 	const BLOOD_MAX_TEXTURE_ID = 30;
-	int TexResPlayContext;
 	string CommonGraphicsPathPlayContext;
 	int bloodFreq;
 	int bloodMaxInitDistance;
@@ -1035,13 +1033,7 @@ class UV_HudVisorDraw : EventHandler
 		isGL_EnhancedNV = Cvar.GetCvar("gl_enhanced_nightvision", playerinf).GetBool();
 		
 		int texRes = Cvar.GetCvar("uvisor_tex_res", playerinf).GetInt();
-		if (texRes == 0) {
-			texResPath = "High_Res";
-		} else if (texRes == 1) {
-			texResPath = "Med_Res";
-		} else {
-			texResPath = "Low_Res";
-		}
+		texResPath = UV_SmallUtils.GetTexResPath(texRes);
 		if (texRes != prevTexRes) {
 			needsTextureWarmup = true;
 		}
@@ -1234,27 +1226,42 @@ class UV_HudVisorDraw : EventHandler
 		}
 	}
 	
+	ui void DrawHelmetSidePair(UV_TextureTypes texType, TextureID leftTexture, TextureID rightTexture,
+			Color texColor, float alphaOverride = -1.0) {
+		DrawHelmetTextureCustom(texType, leftTexture, UV_HudVisorDraw.MIDDLE_LEFT, texColor,
+			offsetX: offsetSides, alphaOverride: alphaOverride);
+		DrawHelmetTextureCustom(texType, rightTexture, UV_HudVisorDraw.MIDDLE_RIGHT, texColor,
+			offsetX: offsetSides, alphaOverride: alphaOverride);
+	}
+
+	ui void DrawHelmetCornerPair(UV_TextureTypes texType, TextureID leftTexture, TextureID rightTexture,
+			Color texColor, float alphaOverride = -1.0) {
+		DrawHelmetTextureCustom(texType, leftTexture, UV_HudVisorDraw.BOTTOM_LEFT, texColor,
+			offsetX: offsetCornersX, offsetY: offsetCornersY,
+			optionalWidthScale: widthScaleCorners, alphaOverride: alphaOverride);
+		DrawHelmetTextureCustom(texType, rightTexture, UV_HudVisorDraw.BOTTOM_RIGHT, texColor,
+			offsetX: offsetCornersX, offsetY: offsetCornersY,
+			optionalWidthScale: widthScaleCorners, alphaOverride: alphaOverride);
+	}
+
+	ui void DrawTacticalMarkPair(UV_TextureTypes texType, TextureID leftTexture, TextureID rightTexture,
+			Color texColor, float alphaOverride = -1.0) {
+		float widthScaleMarks = scaleFactorHeight / scaleFactorWidth; // to prevent width scale of the marks in DrawHelmetTextureCustom()
+		DrawHelmetTextureCustom(texType, leftTexture, UV_HudVisorDraw.TOP_LEFT, texColor,
+			offsetX: -MaxSwayX, // no need to reposition lines when sway is enabled
+			offsetY: -offsetTacticalMarks - MaxSwayY, // minus cause moving downwards from top
+			optionalWidthScale: widthScaleMarks, alphaOverride: alphaOverride);
+		DrawHelmetTextureCustom(texType, rightTexture, UV_HudVisorDraw.TOP_RIGHT, texColor,
+			offsetX: -MaxSwayX, offsetY: -offsetTacticalMarks - MaxSwayY,
+			optionalWidthScale: widthScaleMarks, alphaOverride: alphaOverride);
+	}
+
 	ui void DrawGlass() {
 		Color texColor = BlendColorWithEnvironmentAndPowerups(colorGlass, UV_HudVisorDraw.GLASS);
 		double texAlpha = alphaGlass;
 		double texAlphaBottom = overrideAlphaBottom ? alphaGlassBottom : alphaGlass;
 		if (separateTogglesFlags & UV_ShowGlassSides && styleSides != "none") {
-			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.GLASS,
-				texGlassSideLeft,
-				UV_HudVisorDraw.MIDDLE_LEFT,
-				texColor,
-				offsetX: offsetSides,
-				alphaOverride: texAlpha
-			);
-			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.GLASS,
-				texGlassSideRight,
-				UV_HudVisorDraw.MIDDLE_RIGHT,
-				texColor,
-				offsetX: offsetSides,
-				alphaOverride: texAlpha
-			);
+			DrawHelmetSidePair(UV_HudVisorDraw.GLASS, texGlassSideLeft, texGlassSideRight, texColor, texAlpha);
 		}
 		if (separateTogglesFlags & UV_ShowGlassTop && styleTop != "none") {
 			DrawHelmetTextureCustom(
@@ -1280,26 +1287,7 @@ class UV_HudVisorDraw : EventHandler
 		bool showGlassCornersFinal = separateTogglesFlags & UV_ShowGlassCorners && styleCorners != "none"
 			&& !(autoHideCornersMode == 2 && autoHideCornersScreenSize == screenSize);
 		if (showGlassCornersFinal) {
-			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.GLASS,
-				texGlassCornerLeft, 
-				UV_HudVisorDraw.BOTTOM_LEFT,
-				texColor,
-				offsetX: offsetCornersX,
-				offsetY: offsetCornersY,
-				optionalWidthScale: widthScaleCorners,
-				alphaOverride: texAlpha
-			);
-			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.GLASS,
-				texGlassCornerRight, 
-				UV_HudVisorDraw.BOTTOM_RIGHT,
-				texColor,
-				offsetX: offsetCornersX,
-				offsetY: offsetCornersY,
-				optionalWidthScale: widthScaleCorners,
-				alphaOverride: texAlpha
-			);
+			DrawHelmetCornerPair(UV_HudVisorDraw.GLASS, texGlassCornerLeft, texGlassCornerRight, texColor, texAlpha);
 		}
 	}
 	
@@ -1327,49 +1315,12 @@ class UV_HudVisorDraw : EventHandler
 			texAlphaBottom = texAlpha;
 		}
 		if (showTacticalMarks) {
-			int w, h;
-			[w, h] = TexMan.getSize(texTacticalMarkLeft);
-			float widthScaleMarks = scaleFactorHeight / scaleFactorWidth; // to prevent width scale of the marks in DrawHelmetTextureCustom()
 			if (showGlow) {
-				DrawHelmetTextureCustom(
-					UV_HudVisorDraw.GLOW,
-					texGlowTacticalMarkLeft,
-					UV_HudVisorDraw.TOP_LEFT,
-					texColor,
-					offsetX: -MaxSwayX,
-					offsetY: -offsetTacticalMarks - MaxSwayY,
-					optionalWidthScale: widthScaleMarks,
-					alphaOverride: texAlpha
-				);
-				DrawHelmetTextureCustom(
-					UV_HudVisorDraw.GLOW,
-					texGlowTacticalMarkRight,
-					UV_HudVisorDraw.TOP_RIGHT,
-					texColor,
-					offsetX: -MaxSwayX,
-					offsetY: -offsetTacticalMarks - MaxSwayY,
-					optionalWidthScale: widthScaleMarks,
-					alphaOverride: texAlpha
-				);
+				DrawTacticalMarkPair(UV_HudVisorDraw.GLOW, texGlowTacticalMarkLeft, texGlowTacticalMarkRight, texColor, texAlpha);
 			}
 		}
 		if (separateTogglesFlags & UV_ShowGlowSides && styleSides != "plain_glass" && styleSides != "none") {
-			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.GLOW,
-				texGlowSideLeft,
-				UV_HudVisorDraw.MIDDLE_LEFT,
-				texColor,
-				offsetX: offsetSides,
-				alphaOverride: texAlpha
-			);
-			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.GLOW,
-				texGlowSideRight,
-				UV_HudVisorDraw.MIDDLE_RIGHT,
-				texColor,
-				offsetX: offsetSides,
-				alphaOverride: texAlpha
-			);
+			DrawHelmetSidePair(UV_HudVisorDraw.GLOW, texGlowSideLeft, texGlowSideRight, texColor, texAlpha);
 		}
 		if (separateTogglesFlags & UV_ShowGlowTop && styleTop != "plain_glass" && styleTop != "none") {
 			DrawHelmetTextureCustom(
@@ -1395,74 +1346,22 @@ class UV_HudVisorDraw : EventHandler
 		bool showGlowCornersFinal = (separateTogglesFlags & UV_ShowGlowCorners) && styleCorners != "none"
 			&& !(autoHideCornersMode > 0 && autoHideCornersScreenSize == screenSize);
 		if (showGlowCornersFinal) {
-			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.GLOW,
-				texGlowCornerLeft, 
-				UV_HudVisorDraw.BOTTOM_LEFT,
-				texColor,
-				offsetX: offsetCornersX,
-				offsetY: offsetCornersY,
-				optionalWidthScale: widthScaleCorners,
-				alphaOverride: texAlpha
-			);
-			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.GLOW,
-				texGlowCornerRight, 
-				UV_HudVisorDraw.BOTTOM_RIGHT,
-				texColor,
-				offsetX: offsetCornersX,
-				offsetY: offsetCornersY,
-				optionalWidthScale: widthScaleCorners,
-				alphaOverride: texAlpha
-			);
+			DrawHelmetCornerPair(UV_HudVisorDraw.GLOW, texGlowCornerLeft, texGlowCornerRight, texColor, texAlpha);
 		}
 	}
 	
 	ui void DrawPieces() {
 		Color texColorTop = BlendColorWithEnvironmentAndPowerups(colorPieceTop, UV_HudVisorDraw.PIECE_TOP);
 		if (showTacticalMarks) {
-			int w, h;
-			[w, h] = TexMan.getSize(texTacticalMarkLeft);
-			float widthScaleMarks = scaleFactorHeight / scaleFactorWidth; // to prevent width scale of the marks in DrawHelmetTextureCustom()
 			if (showPieces) {
-				DrawHelmetTextureCustom(
-					UV_HudVisorDraw.GLASS,
-					texTacticalMarkLeft,
-					UV_HudVisorDraw.TOP_LEFT,
-					texColorTop,
-					offsetX: -MaxSwayX, // no need to reposition lines when sway is enabled
-					offsetY: -offsetTacticalMarks - MaxSwayY, // minus cause moving downwards from top
-					optionalWidthScale: widthScaleMarks
-				);
-				DrawHelmetTextureCustom(
-					UV_HudVisorDraw.GLASS,
-					texTacticalMarkRight,
-					UV_HudVisorDraw.TOP_RIGHT,
-					texColorTop,
-					offsetX: -MaxSwayX,
-					offsetY: -offsetTacticalMarks - MaxSwayY,
-					optionalWidthScale: widthScaleMarks
-				);
+				DrawTacticalMarkPair(UV_HudVisorDraw.GLASS, texTacticalMarkLeft, texTacticalMarkRight, texColorTop);
 			}
 		}
 		if (separateTogglesFlags & UV_ShowPieceSides && styleSides != "plain_glass" && styleSides != "none") {
 			Color texColorSides = syncPieceColors
                         				? texColorTop
                         				: BlendColorWithEnvironmentAndPowerups(colorPieceSides, UV_HudVisorDraw.PIECE_SIDE);
-			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.PIECE_TOP,
-				texPieceSideLeft,
-				UV_HudVisorDraw.MIDDLE_LEFT,
-				texColorSides,
-				offsetX: offsetSides
-			);
-			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.PIECE_TOP,
-				texPieceSideRight,
-				UV_HudVisorDraw.MIDDLE_RIGHT,
-				texColorSides,
-				offsetX: offsetSides
-			);
+			DrawHelmetSidePair(UV_HudVisorDraw.PIECE_TOP, texPieceSideLeft, texPieceSideRight, texColorSides);
 		}
 		if (separateTogglesFlags & UV_ShowPieceTop && styleTop != "plain_glass" && styleTop != "none") {
 			DrawHelmetTextureCustom(
@@ -1491,24 +1390,7 @@ class UV_HudVisorDraw : EventHandler
 			Color texColorCorners = syncPieceColors
             				? texColorTop
             				: BlendColorWithEnvironmentAndPowerups(colorPieceCorners, UV_HudVisorDraw.PIECE_CORNER);
-			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.PIECE_CORNER,
-				texPieceCornerLeft, 
-				UV_HudVisorDraw.BOTTOM_LEFT,
-				texColorCorners,
-				offsetX: offsetCornersX,
-				offsetY: offsetCornersY,
-				optionalWidthScale: widthScaleCorners
-			);
-			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.PIECE_CORNER,
-				texPieceCornerRight, 
-				UV_HudVisorDraw.BOTTOM_RIGHT,
-				texColorCorners,
-				offsetX: offsetCornersX,
-				offsetY: offsetCornersY,
-				optionalWidthScale: widthScaleCorners
-			);
+			DrawHelmetCornerPair(UV_HudVisorDraw.PIECE_CORNER, texPieceCornerLeft, texPieceCornerRight, texColorCorners);
 		}
 	}
 	
@@ -2304,15 +2186,7 @@ class UV_HudVisorDraw : EventHandler
 		powerupColorsMode = Cvar.GetCvar("uvisor_powerup_colors_mode", playerinf).GetInt();
 		
 		int texRes = Cvar.GetCvar("uvisor_tex_res", playerinf).GetInt();
-		String texResPath;
-		if (texRes == 0) {
-			texResPath = "High_Res";
-		} else if (texRes == 1) {
-			texResPath = "Med_Res";
-		} else {
-			texResPath = "Low_Res";
-		}
-		CommonGraphicsPathPlayContext = "graphics/uvisor/" .. texResPath .. "/Common/";
+		CommonGraphicsPathPlayContext = "graphics/uvisor/" .. UV_SmallUtils.GetTexResPath(texRes) .. "/Common/";
 		
 		if (globals && !globals.checkedLoadedMod) {
 			globals.CheckLoadedMods();
