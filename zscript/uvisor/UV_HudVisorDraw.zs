@@ -15,20 +15,12 @@ class UV_HudVisorDraw : EventHandler
 	
 	double scaledMaxSwayX; // Scaled to resolution
 	double scaledMaxSwayY; // Same
-	
-	int previousArmor;
-	int totalArmor;
-	int previousHealth;
-	int bloodMaxCount;
 
-	const STARTUP_BLACK_TICKS = int(1.72 * TICRATE);
-	const STARTUP_BLACK_SOLID_TICKS = TICRATE;
-	const STARTUP_SOUND_TICKS_BEFORE_FADE_IN = int(0.23 * TICRATE);
-	const ARMOR_GRID_STARTUP_DELAY_TICKS = int(0.15 * TICRATE);
-	
+    int totalArmor;
+    int bloodMaxCount;
 	bool hideHelmetInThirdPerson;
 	bool isThirdPerson;
-	
+
 	bool invisEffectOn;
 	bool radSuitOn;
 	bool nightVisionOn;
@@ -51,6 +43,8 @@ class UV_HudVisorDraw : EventHandler
 	double combinedBrightnessScale;
 	Vector3 prevCombinedFullColorScale;
 	Vector3 combinedFullColorScale;
+
+	const STARTUP_BLACK_SOLID_TICKS = TICRATE;
 	bool doingHelmetEquipAnim;
 	int swayFlags;
 	
@@ -70,7 +64,6 @@ class UV_HudVisorDraw : EventHandler
 		UV_ShowBloodSplashes   = 1 << 1,
 		UV_StartupAnimEnabled  = 1 << 2
 	}
-	
 
 	enum UV_SwayFlags
 	{
@@ -316,6 +309,10 @@ class UV_HudVisorDraw : EventHandler
 	double scaleFactorHeightPlay;
 	int mainGameplayFlagsPlay;
 	int mainVisualFlagsPlay;
+    const STARTUP_BLACK_TICKS = int(1.72 * TICRATE);
+    int previousArmor;
+    int armorBeforeDamage;
+    int previousHealth;
 	bool isGlassDestroyed;
 	bool hideGlassIfEmptyArmorPlayContext;
 	bool transparencyEffectWhenInvis;
@@ -481,6 +478,7 @@ class UV_HudVisorDraw : EventHandler
 	const ARMOR_GRID_HEAVY_DAMAGE_ANIM_TICKS = int(0.35 * TICRATE);
 	const ARMOR_GRID_DAMAGE_MAX_HOLD_TICKS = int(0.6 * TICRATE);
 	const ARMOR_GRID_DAMAGE_HOLD_TICKS_INCREMENT = int(0.29 * TICRATE);
+    const ARMOR_GRID_STARTUP_DELAY_TICKS = int(0.15 * TICRATE);
 	double armorGridDamageAnimTicker;
 	double armorGridHeavyDamageTicker;
 	double armorGridDamageHoldTicks;
@@ -641,6 +639,7 @@ class UV_HudVisorDraw : EventHandler
 	int breathSoundChannel;
 	double startupVolume;
 	double screenWiperVolume;
+    const STARTUP_SOUND_TICKS_BEFORE_FADE_IN = int(0.23 * TICRATE);
 	
 	// Ammo
 	UV_AmmoData ammoData;
@@ -2034,6 +2033,7 @@ class UV_HudVisorDraw : EventHandler
 		
 		previousHealth = storedHealthInsideVehicle > -1 ? storedHealthInsideVehicle : playerinf.health;
 		previousArmor = totalArmor;
+		armorBeforeDamage = totalArmor;
 		if (!inVehicle && !wasInVehicle) {
 			alreadyStoredDataInVehicle = false;
 			storedHealthInsideVehicle = -1;
@@ -2207,7 +2207,9 @@ class UV_HudVisorDraw : EventHandler
 		
 		if (e.thing == playerinf.mo) {
 			UpdateTotalArmor();
-			int totalDamage = e.Damage + previousArmor - totalArmor;
+			// previousArmor is per-tic, so track armor separately for each damage event
+			int totalDamage = e.Damage + armorBeforeDamage - totalArmor;
+			armorBeforeDamage = totalArmor;
 			if (hitVolume > 0 && (totalDamage > 5 && IsShakingDamageType(e) || totalDamage > 10)) {
 				S_StartSound("uvisor_hit", CHAN_AUTO, volume: hitVolume, pitch: GetBulletTimeSoundPitchStart());
 			}
@@ -2226,7 +2228,8 @@ class UV_HudVisorDraw : EventHandler
 				return;
 			}
 			if (e.thing.bNOBLOOD || (e.thing.bNOBLOODDECALS && e.thing.bloodColor == UNSET_COLOR)) {
-				if (!(globals.isDD_Loaded && enemyClassName.IndexOf("CYBORG") != -1) // Don't return if BD64 (except Lost Souls) or some enemies in DD
+				// Don't return if BD64 (except Lost Souls) or some enemies in DD
+				if (!(globals.isDD_Loaded && enemyClassName.IndexOf("CYBORG") != -1)
 					&& !(globals.isDD_Loaded && enemyClassNameN == 'HunterKiller')
 					&& !(globals.isBD64_Loaded && !(e.thing is 'LostSoul'))
 				) {
