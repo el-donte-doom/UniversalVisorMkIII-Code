@@ -55,10 +55,10 @@ class UV_HudVisorStaticGlobals: StaticEventHandler {
 		DynSwayX = UV_DynamicDoubleInterpolator.Create(0, 0.3, 0, 120);
 		DynSwayY = UV_DynamicDoubleInterpolator.Create(0, 0.3, 0, 64);
 		DynCrouchAnim = UV_DynamicDoubleInterpolator.Create(0, 0.35, 0, 100);
-		smoothBrightness = UV_DynamicDoubleInterpolator.Create(0, 0.3, 0, 0.16);
-		smoothColR = UV_DynamicDoubleInterpolator.Create(0, 0.3, 0, 0.16);
-		smoothColG = UV_DynamicDoubleInterpolator.Create(0, 0.3, 0, 0.16);
-		smoothColB = UV_DynamicDoubleInterpolator.Create(0, 0.3, 0, 0.16);
+		smoothBrightness = UV_DynamicDoubleInterpolator.Create(0, 0.5, 0, 0.24);
+		smoothColR = UV_DynamicDoubleInterpolator.Create(0, 0.5, 0, 0.24);
+		smoothColG = UV_DynamicDoubleInterpolator.Create(0, 0.5, 0, 0.24);
+		smoothColB = UV_DynamicDoubleInterpolator.Create(0, 0.5, 0, 0.24);
 		needsLightsInterpolatorsReset = true; // so that on first tick we don't have smoothed brightness, etc. causing incorrect colors
     }
 	
