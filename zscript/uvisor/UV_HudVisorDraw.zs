@@ -659,6 +659,9 @@ class UV_HudVisorDraw : EventHandler
 	// Dynamic lights
 	double dLightsBrightnessWeighted;
 	Vector3 dLightsFullColorWeighted;
+	UV_GldefsLights gldefsLights;
+	UV_DynamicLightAccumulator lightAccumulator;
+	const GLDEFS_LIGHT_CONTRIBUTION_SCALE = 1.2;
 
     // Bullet Time X compat
     bool bulletTimeActive;
@@ -2024,6 +2027,13 @@ class UV_HudVisorDraw : EventHandler
 		bulletTimeMovementSlow = 1;
 		bulletTimeSoundSlow = 1;
 	}
+
+	override void WorldLoaded(WorldEvent e) {
+		// Re-parse so loading a save with a different mod set can't keep stale GLDEFS data
+		if (gldefsLights) {
+			gldefsLights.parsed = false;
+		}
+	}
 	
 	int GetBulletTimeCvarInt(String cvarName, int fallback) {
 		CVar btCvar = Cvar.GetCVar(cvarName, playerinf);
@@ -2735,11 +2745,14 @@ class UV_HudVisorDraw : EventHandler
 		double colR = dLightsFullColorWeighted.X;
 		double colG = dLightsFullColorWeighted.Y;
 		double colB = dLightsFullColorWeighted.Z;
+		if (colR != colR) colR = 0.0; // NaN checks
+		if (colG != colG) colG = 0.0;
+		if (colB != colB) colB = 0.0;
 		double rawR = UV_SmallUtils.BlendBrightness(sectorBrightnessScale, colR);
 		double rawG = UV_SmallUtils.BlendBrightness(sectorBrightnessScale, colG);
 		double rawB = UV_SmallUtils.BlendBrightness(sectorBrightnessScale, colB);
 		double colMax = max(colR, max(colG, colB));
-		if (colMax > 0.01) {
+		if (colMax == colMax && colMax > 0.01) { // NaN check too
 			double hueR = colR / colMax;
 			double hueG = colG / colMax;
 			double hueB = colB / colMax;
@@ -2770,18 +2783,99 @@ class UV_HudVisorDraw : EventHandler
 		combinedFullColorScale = (globals.smoothColR.GetValue(), globals.smoothColG.GetValue(), globals.smoothColB.GetValue());
 	}
 
+	void AddGLDefsLightContributions(UV_DynamicLightAccumulator accumulator) {
+		if (!gldefsLights || !gldefsLights.hasBindings)
+			return;
+
+		ThinkerIterator actorIterator = ThinkerIterator.Create("Actor");
+		Actor actor;
+		while ((actor = Actor(actorIterator.Next())) != null) {
+			if (!actor.CurState)
+				continue;
+
+			// GLDEFS object bindings are not inherited, so this is an exact-class lookup
+			UV_GldefsClassGroup group = gldefsLights.GetGroup(actor.GetClassName());
+			if (!group)
+				continue;
+
+			for (int i = 0; i < group.bindings.Size(); i++) {
+				UV_GldefsBinding binding = group.bindings[i];
+				if (binding.sprite != int(actor.sprite))
+					continue;
+				if (binding.frame >= 0 && binding.frame != int(actor.frame))
+					continue;
+
+				UV_GldefsLightDef def = gldefsLights.defs[binding.defIndex];
+				// Match the engine's ShouldLightActor() for the local player:
+				// lights that don't light the player shouldn't tint the helmet
+				if (def.dontLightActors
+					|| (actor == playerinf.mo && def.dontLightSelf)
+					|| (actor != playerinf.mo && def.dontLightOthers))
+					continue;
+				// The parser stores the maximum size for flicker/pulse lights
+				double effectiveRadius = def.intensity * 2.0;
+				if (effectiveRadius <= 0.0)
+					continue;
+
+				// Match FDynamicLight UpdateLocation()
+				double cosYaw = cos(actor.Angle);
+				double sinYaw = sin(actor.Angle);
+				Vector3 lightPos = actor.Vec3Offset(def.offset.X * cosYaw + def.offset.Y * sinYaw,
+				    def.offset.X * sinYaw - def.offset.Y * cosYaw, def.offset.Z + actor.GetBobOffset()
+                );
+				if (!actor.bNoInteraction) {
+					if (lightPos.Z < actor.floorz + 5.0) {
+						lightPos.Z = actor.floorz + 5.0;
+                    }
+					else if (lightPos.Z > actor.ceilingz - 5.0) {
+						lightPos.Z = actor.ceilingz - 5.0;
+                    }
+				}
+
+				double directionAttenuation = 1.0;
+				if (def.spot) {
+					directionAttenuation = UV_SmallUtils.SpotlightConeAttenuationAt(
+					    lightPos, actor.Angle, actor.Pitch, def.spotInnerAngle, def.spotOuterAngle, accumulator.point
+                    );
+					if (directionAttenuation <= 0.0)
+						continue;
+				}
+
+				// The engine's per-light intensity scales brightness; subtractive lights subtract
+				// GLDEFS object lights get a small boost relative to standalone DynamicLight actors
+				double colorScale = def.lightDefIntensity * GLDEFS_LIGHT_CONTRIBUTION_SCALE;
+				if (def.subtractive) {
+					colorScale = -colorScale;
+                }
+
+				accumulator.AddSample(
+				    lightPos,
+				    effectiveRadius,
+					(def.r * colorScale, def.g * colorScale, def.b * colorScale),
+					directionAttenuation
+                );
+			}
+		}
+	}
+
 	void SetDynamicLightContribution(Vector3 point, double playerViewYaw, double playerViewPitch) {
 		if (dLightsContributionMult <= 0) {
 			dLightsBrightnessWeighted = 0;
 			dLightsFullColorWeighted.x = dLightsFullColorWeighted.y = dLightsFullColorWeighted.z = 0;
 			return;
 		}
-		double totalBrightness = 0.0;
-		double rSum = 0.0;
-		double gSum = 0.0;
-		double bSum = 0.0;
-		
+		if (!gldefsLights) {
+			gldefsLights = new("UV_GldefsLights");
+		}
+		if (!gldefsLights.parsed) {
+			gldefsLights.ParseAll();
+		}
+		if (!lightAccumulator) {
+			lightAccumulator = new("UV_DynamicLightAccumulator");
+		}
+
 		Vector3 playerViewDirection = UV_SmallUtils.GetDirectionFromAngles(playerViewYaw, playerViewPitch);
+		lightAccumulator.Reset(point, playerViewDirection);
 		ThinkerIterator iterator = ThinkerIterator.Create("DynamicLight");
 		DynamicLight light;
 
@@ -2791,50 +2885,38 @@ class UV_HudVisorDraw : EventHandler
 
 			// zdoom wiki: max mapunit radius is actually double the size argument
 			double effectiveRadius = light.args[DynamicLight.LIGHT_INTENSITY] * 2.0;
-			double distanceToLight = (light.pos - point).Length();
-			if (effectiveRadius <= 0.0 || distanceToLight >= effectiveRadius)
-				continue;
-
-			double distanceAttenuation = 1.0 - (distanceToLight / effectiveRadius);
 			double directionAttenuation = 1.0;
 			if (light.bSpot) {
 				directionAttenuation = UV_SmallUtils.SpotlightConeAttenuation(light, point); // fade to 0 outside the cone
 			}
-			double finalAttenuation = distanceAttenuation * directionAttenuation;
-
-			// How far off the player's view this light is (0 to 180 degrees if strictly behind)
-			Vector3 toLight = (light.pos - point).Unit();
-			double cosViewAngle = Clamp(playerViewDirection dot toLight, -1.0, 1.0);
-			double angleDegrees = acos(cosViewAngle);
-
-			// Full influence up to 65 degrees, then fades to 0 (up to 180 degrees)
-			double behindness = UV_SmallUtils.Smoothstep(75.0, 180.0, angleDegrees);
-
-			// Soft floor, so HUD never goes fully black
-			double brightnessFacing = 0.35 + 0.75 * (1.0 - behindness);
-			// Color fades harder, behind the player it's basically gone
-			double colorFacing = 0.15 + 0.92 * (1.0 - behindness) ** 1.8;
-
-			double rChannel = light.args[DynamicLight.LIGHT_RED];
-			double gChannel = light.args[DynamicLight.LIGHT_GREEN];
-			double bChannel = light.args[DynamicLight.LIGHT_BLUE];
-
-			// Average (not max/sum) so colored lights aren't underweighted vs white
-			double averageIntensity = (rChannel + gChannel + bChannel) / 3.0;
-
-			// Facing applied per-light - front lights contribute fully, back ones barely
-			totalBrightness += averageIntensity * finalAttenuation * brightnessFacing;
-
-			rSum += rChannel * finalAttenuation * colorFacing;
-			gSum += gChannel * finalAttenuation * colorFacing;
-			bSum += bChannel * finalAttenuation * colorFacing;
+			lightAccumulator.AddSample(
+			    light.pos,
+			    effectiveRadius,
+				(light.args[DynamicLight.LIGHT_RED], light.args[DynamicLight.LIGHT_GREEN], light.args[DynamicLight.LIGHT_BLUE]),
+				directionAttenuation
+            );
 		}
 
-		dLightsBrightnessWeighted = Clamp(totalBrightness / 255.0 * 0.5 * dLightsContributionMult, 0.0, 1.0);
+		AddGLDefsLightContributions(lightAccumulator);
+
+		if (lightAccumulator.totalBrightness != lightAccumulator.totalBrightness) {
+			lightAccumulator.totalBrightness = 0.0;
+        }
+		if (lightAccumulator.colorSum.X != lightAccumulator.colorSum.X) { // NaN checks
+			lightAccumulator.colorSum.X = 0.0;
+        }
+		if (lightAccumulator.colorSum.Y != lightAccumulator.colorSum.Y) {
+			lightAccumulator.colorSum.Y = 0.0;
+        }
+		if (lightAccumulator.colorSum.Z != lightAccumulator.colorSum.Z) {
+			lightAccumulator.colorSum.Z = 0.0;
+        }
+
+		dLightsBrightnessWeighted = Clamp(lightAccumulator.totalBrightness / 255.0 * 0.5 * dLightsContributionMult, 0.0, 1.0);
 		dLightsFullColorWeighted = (
-			Clamp(rSum / 255.0 * dLightsContributionMult, 0.0, 1.0),
-			Clamp(gSum / 255.0 * dLightsContributionMult, 0.0, 1.0),
-			Clamp(bSum / 255.0 * dLightsContributionMult, 0.0, 1.0)
+			Clamp(lightAccumulator.colorSum.X / 255.0 * dLightsContributionMult, 0.0, 1.0),
+			Clamp(lightAccumulator.colorSum.Y / 255.0 * dLightsContributionMult, 0.0, 1.0),
+			Clamp(lightAccumulator.colorSum.Z / 255.0 * dLightsContributionMult, 0.0, 1.0)
 		);
 	}
 	
@@ -3951,4 +4033,59 @@ class UV_BloodColorCacheEntry {
 	name actorClassName;
     Color col;
     bool valid;
+}
+
+class UV_DynamicLightAccumulator {
+	Vector3 point;
+	Vector3 playerViewDirection;
+	double totalBrightness;
+	Vector3 colorSum;
+
+	void Reset(Vector3 targetPoint, Vector3 viewDirection) {
+		point = targetPoint;
+		playerViewDirection = viewDirection;
+		totalBrightness = 0.0;
+		colorSum = (0.0, 0.0, 0.0);
+	}
+
+	void AddSample(Vector3 lightPos, double effectiveRadius, Vector3 lightColor, double directionAttenuation) {
+		double distanceToLight = (lightPos - point).Length();
+		if (distanceToLight != distanceToLight || effectiveRadius != effectiveRadius)
+			return;
+		if (effectiveRadius <= 0.0 || distanceToLight >= effectiveRadius)
+			return;
+		if (directionAttenuation != directionAttenuation)
+			return;
+
+		double distanceAttenuation = 1.0 - (distanceToLight / effectiveRadius);
+		double finalAttenuation = distanceAttenuation * directionAttenuation;
+
+		// How far off the player's view this light is (0 to 180 degrees if strictly behind)
+		// A light exactly at the player's position has no direction; treat it as full-facing
+		Vector3 toLight = playerViewDirection;
+		if (distanceToLight > 0.0001)
+			toLight = (lightPos - point).Unit();
+		double cosViewAngle = Clamp(playerViewDirection dot toLight, -1.0, 1.0);
+		double angleDegrees = acos(cosViewAngle);
+		if (angleDegrees != angleDegrees)
+			angleDegrees = 0.0;
+
+		// Full influence up to 65 degrees, then fades to 0 (up to 180 degrees)
+		double behindness = UV_SmallUtils.Smoothstep(75.0, 180.0, angleDegrees);
+
+		// Soft floor, so HUD never goes fully black
+		double brightnessFacing = 0.35 + 0.75 * (1.0 - behindness);
+		// Color fades harder, behind the player it's basically gone
+		double colorFacing = 0.15 + 0.92 * (1.0 - behindness) ** 1.8;
+
+		// Average (not max/sum) so colored lights aren't underweighted vs white
+		double averageIntensity = (lightColor.X + lightColor.Y + lightColor.Z) / 3.0;
+
+		// Facing applied per-light - front lights contribute fully, back ones barely
+		totalBrightness += averageIntensity * finalAttenuation * brightnessFacing;
+
+		colorSum.X += lightColor.X * finalAttenuation * colorFacing;
+		colorSum.Y += lightColor.Y * finalAttenuation * colorFacing;
+		colorSum.Z += lightColor.Z * finalAttenuation * colorFacing;
+	}
 }
