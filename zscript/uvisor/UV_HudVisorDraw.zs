@@ -2034,98 +2034,6 @@ class UV_HudVisorDraw : EventHandler
 			gldefsLights.parsed = false;
 		}
 	}
-	
-	int GetBulletTimeCvarInt(String cvarName, int fallback) {
-		CVar btCvar = Cvar.GetCVar(cvarName, playerinf);
-		return btCvar != null ? btCvar.GetInt() : fallback;
-	}
-
-	void UpdateBulletTimeState() {
-		bulletTimeActive = false;
-		bulletTimeWorldSlow = 1;
-		bulletTimeMovementSlow = 1;
-		bulletTimeSoundSlow = 1;
-		if (Cvar.GetCVar("bt_multiplier", playerinf) == null) {
-			return;
-		}
-		// PostTickDummyController (from Bullet Time X) only exists while Bullet Time X is actively slowing time
-		ThinkerIterator btControllers = ThinkerIterator.Create("Actor", 126);
-		Thinker btThinker = btControllers.Next();
-		while (btThinker != null) {
-			if (btThinker.GetClassName() == 'PostTickDummyController') {
-				bulletTimeActive = true;
-				break;
-			}
-			btThinker = btControllers.Next();
-		}
-		if (!bulletTimeActive) return;
-
-		bool berserk = false;
-		if (GetBulletTimeCvarInt("bt_berserk_effect_enable", 0) != 0) {
-			for (Inventory invItem = playerinf.mo.Inv; invItem != null; invItem = invItem.Inv) {
-				if (invItem.GetClassName() == 'BtBerserkerCounter' && invItem.Amount > 0) {
-					berserk = true;
-					break;
-				}
-			}
-		}
-
-		String prefix = berserk ? "bt_berserk_" : "bt_";
-
-		int worldSlow = GetBulletTimeCvarInt(prefix .. "multiplier",
-			GetBulletTimeCvarInt("bt_multiplier", 1));
-		int movementSlow = GetBulletTimeCvarInt(prefix .. "player_movement_multiplier",
-			GetBulletTimeCvarInt("bt_player_movement_multiplier", 1));
-		int soundSlow = GetBulletTimeCvarInt(prefix .. "player_weapon_speed_multiplier",
-			GetBulletTimeCvarInt("bt_player_weapon_speed_multiplier", 1));
-
-		bulletTimeWorldSlow = clamp(worldSlow, 0, 20);
-		bulletTimeMovementSlow = clamp(movementSlow, 0, 20);
-		bulletTimeSoundSlow = clamp(soundSlow, 1, 20);
-	}
-
-	// HUD timers use the world multiplier, sway/shake use the player movement
-	// multiplier and sound pitch uses the player weapon multiplier
-	double GetBulletTimeFractionForSlow(int slowFactor) {
-		if (!bulletTimeActive) {
-			return 1.0;
-		}
-		if (slowFactor <= 0) {
-			return 0.0;
-		}
-		return 1.0 / slowFactor;
-	}
-
-	double GetBulletTimeDecayForSlow(int slowFactor, double perTickRetention) {
-		if (!bulletTimeActive) {
-			return perTickRetention;
-		}
-		if (slowFactor <= 0) {
-			return 1.0;
-		}
-		return 1.0 - (1.0 - perTickRetention) / slowFactor;
-	}
-
-	double GetBulletTimeVisualFraction() {
-		return GetBulletTimeFractionForSlow(bulletTimeWorldSlow);
-	}
-
-	double GetBulletTimeMovementFraction() {
-		return GetBulletTimeFractionForSlow(bulletTimeMovementSlow);
-	}
-
-	double GetBulletTimeMovementDecay(double perTickRetention) {
-		return GetBulletTimeDecayForSlow(bulletTimeMovementSlow, perTickRetention);
-	}
-
-	double GetBulletTimeSoundPitchStart() {
-		if (!bulletTimeActive) {
-			return 0.0;
-		}
-		// Bullet Time X's pitch curve, with extra slowdown applied for the Visor.
-		double basePitch = clamp(1.0 / Sqrt(bulletTimeSoundSlow), 0.3, 1.0);
-		return clamp(1.0 - BULLET_TIME_SOUND_PITCH_SHIFT_SCALE * (1.0 - basePitch), 0.3, 1.0);
-	}
 
 	override void WorldTick() {
 		playerinf = players[consoleplayer];
@@ -3921,6 +3829,98 @@ class UV_HudVisorDraw : EventHandler
 			return sign * (absInput * blend);
 		}
 	}
+
+	int GetBulletTimeCvarInt(String cvarName, int fallback) {
+        CVar btCvar = Cvar.GetCVar(cvarName, playerinf);
+        return btCvar != null ? btCvar.GetInt() : fallback;
+    }
+
+    void UpdateBulletTimeState() {
+        bulletTimeActive = false;
+        bulletTimeWorldSlow = 1;
+        bulletTimeMovementSlow = 1;
+        bulletTimeSoundSlow = 1;
+        if (Cvar.GetCVar("bt_multiplier", playerinf) == null) {
+            return;
+        }
+        // PostTickDummyController (from Bullet Time X) only exists while Bullet Time X is actively slowing time
+        ThinkerIterator btControllers = ThinkerIterator.Create("Actor", 126);
+        Thinker btThinker = btControllers.Next();
+        while (btThinker != null) {
+            if (btThinker.GetClassName() == 'PostTickDummyController') {
+                bulletTimeActive = true;
+                break;
+            }
+            btThinker = btControllers.Next();
+        }
+        if (!bulletTimeActive) return;
+
+        bool berserk = false;
+        if (GetBulletTimeCvarInt("bt_berserk_effect_enable", 0) != 0) {
+            for (Inventory invItem = playerinf.mo.Inv; invItem != null; invItem = invItem.Inv) {
+                if (invItem.GetClassName() == 'BtBerserkerCounter' && invItem.Amount > 0) {
+                    berserk = true;
+                    break;
+                }
+            }
+        }
+
+        String prefix = berserk ? "bt_berserk_" : "bt_";
+
+        int worldSlow = GetBulletTimeCvarInt(prefix .. "multiplier",
+            GetBulletTimeCvarInt("bt_multiplier", 1));
+        int movementSlow = GetBulletTimeCvarInt(prefix .. "player_movement_multiplier",
+            GetBulletTimeCvarInt("bt_player_movement_multiplier", 1));
+        int soundSlow = GetBulletTimeCvarInt(prefix .. "player_weapon_speed_multiplier",
+            GetBulletTimeCvarInt("bt_player_weapon_speed_multiplier", 1));
+
+        bulletTimeWorldSlow = clamp(worldSlow, 0, 20);
+        bulletTimeMovementSlow = clamp(movementSlow, 0, 20);
+        bulletTimeSoundSlow = clamp(soundSlow, 1, 20);
+    }
+
+    // HUD timers use the world multiplier, sway/shake use the player movement
+    // multiplier and sound pitch uses the player weapon multiplier
+    double GetBulletTimeFractionForSlow(int slowFactor) {
+        if (!bulletTimeActive) {
+            return 1.0;
+        }
+        if (slowFactor <= 0) {
+            return 0.0;
+        }
+        return 1.0 / slowFactor;
+    }
+
+    double GetBulletTimeDecayForSlow(int slowFactor, double perTickRetention) {
+        if (!bulletTimeActive) {
+            return perTickRetention;
+        }
+        if (slowFactor <= 0) {
+            return 1.0;
+        }
+        return 1.0 - (1.0 - perTickRetention) / slowFactor;
+    }
+
+    double GetBulletTimeVisualFraction() {
+        return GetBulletTimeFractionForSlow(bulletTimeWorldSlow);
+    }
+
+    double GetBulletTimeMovementFraction() {
+        return GetBulletTimeFractionForSlow(bulletTimeMovementSlow);
+    }
+
+    double GetBulletTimeMovementDecay(double perTickRetention) {
+        return GetBulletTimeDecayForSlow(bulletTimeMovementSlow, perTickRetention);
+    }
+
+    double GetBulletTimeSoundPitchStart() {
+        if (!bulletTimeActive) {
+            return 0.0;
+        }
+        // Bullet Time X's pitch curve, with extra slowdown applied for the Visor.
+        double basePitch = clamp(1.0 / Sqrt(bulletTimeSoundSlow), 0.3, 1.0);
+        return clamp(1.0 - BULLET_TIME_SOUND_PITCH_SHIFT_SCALE * (1.0 - basePitch), 0.3, 1.0);
+    }
 	
 	override void NetworkProcess(ConsoleEvent e)
     {
