@@ -2017,7 +2017,7 @@ class UV_HudVisorDraw : EventHandler
 				InitGridDamageAnim();
 			}
 		}
-		if (armorGridDamageAnimTicker > 0) {
+		if (armorGridDamageAnimTicker > 0 || armorGridHeavyDamageTicker > 0) {
 			UpdateGridDamageAnimData();
 		}
 		UpdateGridIdleAnimData();
@@ -3008,7 +3008,11 @@ class UV_HudVisorDraw : EventHandler
 	}
 	
 	void UpdateGridDamageAnimData() {
-		if (armorGridDamageAnimTicker <= 0 && armorGridDamageHoldTicks <= 0) return;
+		if (armorGridHeavyDamageTicker > 0) {
+			armorGridHeavyDamageTicker = max(0.0, armorGridHeavyDamageTicker - GetBulletTimeVisualFraction());
+		}
+		if (armorGridDamageAnimTicker <= 0 && armorGridDamageHoldTicks <= 0)
+		    return;
 		
 		// Store previous values for smooth interpolation
 		prevUsualArmorGridAlpha = usualArmorGridAlpha;
@@ -3030,10 +3034,6 @@ class UV_HudVisorDraw : EventHandler
 			double half = ARMOR_GRID_DAMAGE_ANIM_TICKS / 2.0;
 			usualArmorGridAlpha = abs(armorGridDamageAnimTicker - half) / half;
 			damageArmorGridAlpha = 1.0 - usualArmorGridAlpha;
-		}
-		
-		if (armorGridHeavyDamageTicker > 0) {
-			armorGridHeavyDamageTicker = max(0.0, armorGridHeavyDamageTicker - GetBulletTimeVisualFraction());
 		}
 	}
 	
@@ -3070,6 +3070,7 @@ class UV_HudVisorDraw : EventHandler
             gridIdleAlphaImage_1 = tickRatio;
             gridIdleAlphaImage_2 = 1.0 - tickRatio;
         } else {
+			gridIdleAlphaImage_1 = 1.0;
 			gridIdleAlphaImage_2 = 0.0;
 		}
 	}
