@@ -180,6 +180,7 @@ class UV_HudVisorDraw : EventHandler
 	ui Color baseColorGlow;
 	ui bool syncGlowGlassColors;
 	ui Color colorGlass;
+	ui Color baseColorGlass;
 	ui bool syncGlassTacticalOverlayColors;
 	ui Color colorTacticalOverlay_1;
 	ui Color colorTacticalOverlay_2;
@@ -650,7 +651,7 @@ class UV_HudVisorDraw : EventHandler
 	bool lowAmmo1Active;
 	int lowAmmo2Ticker;
 	bool lowAmmo2Active;
-	UV_AmmoReaderFactory ammoReaderFactory;
+	UV_AmmoReaderFactory ammoReaderFactory; // kept for savegame compatibility, the factory is resolved with UV_AmmoReaderFactory.Get()
 	bool shouldSkipWeaponData; // for ledge grabbing, etc.
 	
 	// Dynamic lights
@@ -728,6 +729,7 @@ class UV_HudVisorDraw : EventHandler
 			if (ammoData) {
 				SetAmmoColors();
 			}
+			bool hasAmmoData = ammoData != null && ammoData.weaponClassName.Length() > 0;
 			
 			colorGlow = baseColorGlow;
 									
@@ -735,18 +737,19 @@ class UV_HudVisorDraw : EventHandler
 				colorGlow = colorHealth;
 			} else if (gameplayColorBasisGlow == 2) {
 				colorGlow = colorArmor;
-			} else if (gameplayColorBasisGlow == 3) {
+			} else if (gameplayColorBasisGlow == 3 && hasAmmoData) {
 				colorGlow = colorAmmo1;
-			} else if (gameplayColorBasisGlow == 4) {
+			} else if (gameplayColorBasisGlow == 4 && hasAmmoData) {
 				colorGlow = colorAmmo2;
 			}
+			colorGlass = baseColorGlass;
 			if (gameplayColorBasisGlass == 1) {
 				colorGlass = colorHealth;
 			} else if (gameplayColorBasisGlass == 2) {
 				colorGlass = colorArmor;
-			} else if (gameplayColorBasisGlass == 3) {
+			} else if (gameplayColorBasisGlass == 3 && hasAmmoData) {
 				colorGlass = colorAmmo1;
-			} else if (gameplayColorBasisGlass == 4) {
+			} else if (gameplayColorBasisGlass == 4 && hasAmmoData) {
 				colorGlass = colorAmmo2;
 			} 
 
@@ -966,6 +969,7 @@ class UV_HudVisorDraw : EventHandler
 		} else {
 			colorGlass = Cvar.GetCvar("uvisor_color_glass", playerinf).GetString();
 		}
+		baseColorGlass = colorGlass;
 		colorTacticalOverlay_1 = Cvar.GetCvar("uvisor_color_tactical_overlay_1", playerinf).GetString();
 		colorTacticalOverlay_2 = Cvar.GetCvar("uvisor_color_tactical_overlay_2", playerinf).GetString();
 		colorGlassCracks =  Cvar.GetCvar("uvisor_color_glass_cracks", playerinf).GetString();
@@ -1925,11 +1929,6 @@ class UV_HudVisorDraw : EventHandler
 			globals = UV_HudVisorStaticGlobals.Get();
 			pData = globals.pData;
 		}
-		if (!ammoReaderFactory) {
-            ammoReaderFactory = new("UV_AmmoReaderFactory");
-            ammoReaderFactory.readerClassName = "UV_AmmoReader";
-        }
-		
 		if (initialPlayInitDone) { // prevent double call on first tick where we have to call it after InitPlayVars()
 			UpdateLightState(playerinf.mo.pos, playerinf.mo.Angle, playerinf.mo.Pitch);
 		}
