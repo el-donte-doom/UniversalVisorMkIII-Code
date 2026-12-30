@@ -34,6 +34,7 @@ class UV_HudVisorStaticGlobals: StaticEventHandler {
 	};
 	
 	UV_PersistentData pData;
+	UV_GldefsLights gldefsLights;
 	
 	static UV_HudVisorStaticGlobals Get() {
         let handler = StaticEventHandler.Find("UV_HudVisorStaticGlobals");

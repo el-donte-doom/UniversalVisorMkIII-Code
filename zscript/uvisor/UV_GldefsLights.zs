@@ -9,6 +9,7 @@ class UV_GldefsLightDef {
 	int intensity;
 	Vector3 offset; // engine-local: x = forward, y = right, z = up
 	double lightDefIntensity;
+	bool sectorLight;
 	bool subtractive;
 	bool dontLightSelf;
 	bool dontLightActors;
@@ -46,6 +47,7 @@ class UV_GldefsLights {
 	Map<Name, int> defIndex;
 	Array<UV_GldefsAssociation> rawAssociations;
 	Map<Name, UV_GldefsClassGroup> groups;
+	Array<bool> boundSpriteFlags;
 	bool parsed;
 	bool hasBindings;
 
@@ -63,6 +65,7 @@ class UV_GldefsLights {
 		defIndex.Clear();
 		rawAssociations.Clear();
 		groups.Clear();
+		boundSpriteFlags.Clear();
 		parsed = false;
 		hasBindings = false;
 
@@ -114,14 +117,19 @@ class UV_GldefsLights {
 				|| keyword == "flickerlight"
 				|| keyword == "flickerlight2"
 				|| keyword == "sectorlight") {
-				ParseLight(sizeFactor);
+				ParseLight(sizeFactor, keyword == "sectorlight");
 			} else if (keyword == "object") {
 				ParseObject();
 			} else if (keyword == "#include") {
 				if (NextToken()) {
 					int includeLump = Wads.CheckNumForFullName(token);
-					if (includeLump >= 0)
+					if (includeLump < 0 && token.Length() <= 8
+						    && token.IndexOf(".") < 0 && token.IndexOf("/") < 0) {
+						includeLump = Wads.CheckNumForName(token, Wads.ns_global);
+					}
+					if (includeLump >= 0) {
 						ParseLump(includeLump, sizeFactor, depth + 1);
+                    }
 				}
 			} else if (keyword == "lightsizefactor") {
 				if (NextToken())
@@ -157,7 +165,7 @@ class UV_GldefsLights {
 		}
 	}
 
-	private void ParseLight(double sizeFactor) {
+	private void ParseLight(double sizeFactor, bool isSectorLight) {
 		if (!NextToken())
 			return;
 		String lightName = token;
@@ -170,6 +178,7 @@ class UV_GldefsLights {
 		def.b = 0;
 		def.offset = (0.0, 0.0, 0.0);
 		def.lightDefIntensity = 1.0;
+		def.sectorLight = isSectorLight;
 		def.subtractive = false;
 		def.dontLightSelf = false;
 		def.dontLightActors = false;
@@ -189,7 +198,9 @@ class UV_GldefsLights {
 			}
 			if (token == "}") {
 				depth--;
-				break;
+				if (depth == 0)
+					break;
+				continue;
 			}
 			if (depth != 1)
 				continue;
@@ -263,7 +274,9 @@ class UV_GldefsLights {
 			}
 			if (token == "}") {
 				depth--;
-				break;
+				if (depth == 0)
+					break;
+				continue;
 			}
 			if (depth != 1)
 				continue;
@@ -286,7 +299,9 @@ class UV_GldefsLights {
 				}
 				if (token == "}") {
 					frameDepth--;
-					break;
+					if (frameDepth == 0)
+						break;
+					continue;
 				}
 				if (frameDepth != 1)
 					continue;
@@ -338,12 +353,18 @@ class UV_GldefsLights {
 			int frameIdx = -1;
 			if (frameName.Length() == 5 || (frameName.Length() > 5 && frameName.Mid(5, 1) == "0")) {
 				frameIdx = frameName.ByteAt(4) - 65;
+				if (frameIdx < 0 || frameIdx > 25)
+					continue;
             }
 
 			UV_GldefsBinding binding = new("UV_GldefsBinding");
 			binding.sprite = spriteIdx;
 			binding.frame = frameIdx;
 			binding.defIndex = defIdx;
+			if (spriteIdx >= boundSpriteFlags.Size()) {
+				boundSpriteFlags.Resize(spriteIdx + 1);
+            }
+			boundSpriteFlags[spriteIdx] = true;
 
 			UV_GldefsClassGroup group = groups.GetIfExists(association.actorClass);
 			if (!group) {

@@ -656,7 +656,6 @@ class UV_HudVisorDraw : EventHandler
 	// Dynamic lights
 	double dLightsBrightnessWeighted;
 	Vector3 dLightsFullColorWeighted;
-	UV_GldefsLights gldefsLights;
 	UV_DynamicLightAccumulator lightAccumulator;
 	const GLDEFS_LIGHT_CONTRIBUTION_SCALE = 1.2;
 
@@ -1909,13 +1908,6 @@ class UV_HudVisorDraw : EventHandler
 		bulletTimeSoundSlow = 1;
 	}
 
-	override void WorldLoaded(WorldEvent e) {
-		// Re-parse so loading a save with a different mod set can't keep stale GLDEFS data
-		if (gldefsLights) {
-			gldefsLights.parsed = false;
-		}
-	}
-
 	override void WorldTick() {
 		playerinf = players[consoleplayer];
 		if (!playerinf.mo)
@@ -2568,18 +2560,53 @@ class UV_HudVisorDraw : EventHandler
 		combinedFullColorScale = (globals.smoothColR.GetValue(), globals.smoothColG.GetValue(), globals.smoothColB.GetValue());
 	}
 
-	void AddGLDefsLightContributions(UV_DynamicLightAccumulator accumulator) {
-		if (!gldefsLights || !gldefsLights.hasBindings)
+	void AddDynamicLightSample(DynamicLight light, UV_DynamicLightAccumulator accumulator) {
+		if (light.bDormant) // if sleeping
 			return;
 
+		// zdoom wiki: max mapunit radius is actually double the size argument
+		double effectiveRadius = light.args[DynamicLight.LIGHT_INTENSITY] * 2.0;
+		double directionAttenuation = 1.0;
+		if (light.bSpot) {
+			directionAttenuation = UV_SmallUtils.SpotlightConeAttenuation(light, accumulator.point); // fade to 0 outside the cone
+		}
+		accumulator.AddSample(
+		    light.pos,
+		    effectiveRadius,
+		    (light.args[DynamicLight.LIGHT_RED], light.args[DynamicLight.LIGHT_GREEN], light.args[DynamicLight.LIGHT_BLUE]),
+		    directionAttenuation
+        );
+	}
+
+	void AddDynamicLightContributions(UV_DynamicLightAccumulator accumulator) {
+		// Dynamic lights are moved to STAT_DLIGHT on spawn, so only that list needs scanning
+		ThinkerIterator iterator = ThinkerIterator.Create("DynamicLight", Thinker.STAT_DLIGHT);
+		DynamicLight light;
+		while ((light = DynamicLight(iterator.Next())) != null) {
+			AddDynamicLightSample(light, accumulator);
+		}
+	}
+
+	void AddActorLightContributions(UV_DynamicLightAccumulator accumulator) {
+		UV_GldefsLights gldefs = globals.gldefsLights;
+		if (!gldefs || !gldefs.hasBindings)
+			return;
+
+		int boundSpriteCount = gldefs.boundSpriteFlags.Size();
 		ThinkerIterator actorIterator = ThinkerIterator.Create("Actor");
 		Actor actor;
 		while ((actor = Actor(actorIterator.Next())) != null) {
 			if (!actor.CurState)
 				continue;
 
+			// Most actors' sprites have no GLDEFS binding; avoid the class lookup for them
+			int spriteIdx = int(actor.sprite);
+			if (spriteIdx < 0 || spriteIdx >= boundSpriteCount || !gldefs.boundSpriteFlags[spriteIdx]) {
+				continue;
+			}
+
 			// GLDEFS object bindings are not inherited, so this is an exact-class lookup
-			UV_GldefsClassGroup group = gldefsLights.GetGroup(actor.GetClassName());
+			UV_GldefsClassGroup group = gldefs.GetGroup(actor.GetClassName());
 			if (!group)
 				continue;
 
@@ -2590,7 +2617,7 @@ class UV_HudVisorDraw : EventHandler
 				if (binding.frame >= 0 && binding.frame != int(actor.frame))
 					continue;
 
-				UV_GldefsLightDef def = gldefsLights.defs[binding.defIndex];
+				UV_GldefsLightDef def = gldefs.defs[binding.defIndex];
 				// Match the engine's ShouldLightActor() for the local player:
 				// lights that don't light the player shouldn't tint the helmet
 				if (def.dontLightActors
@@ -2598,7 +2625,22 @@ class UV_HudVisorDraw : EventHandler
 					|| (actor != playerinf.mo && def.dontLightOthers))
 					continue;
 				// The parser stores the maximum size for flicker/pulse lights
-				double effectiveRadius = def.intensity * 2.0;
+				double effectiveRadius;
+				if (def.sectorLight) {
+					// Match the engine's sectorlight radius, derived from the actor's sector light level
+					double scale = def.intensity / 8.0;
+					if (scale == 0.0) {
+						scale = 1.0;
+                    }
+					double sectorLightLevel = actor.cursector ? actor.cursector.lightlevel : 0;
+					double sectorRadius = clamp(sectorLightLevel * scale, 0.0, 255.0);
+					if (sectorRadius <= 0.0) {
+						sectorRadius = 1.0;
+                    }
+					effectiveRadius = sectorRadius * 2.0;
+				} else {
+					effectiveRadius = def.intensity * 2.0;
+				}
 				if (effectiveRadius <= 0.0)
 					continue;
 
@@ -2649,11 +2691,12 @@ class UV_HudVisorDraw : EventHandler
 			dLightsFullColorWeighted.x = dLightsFullColorWeighted.y = dLightsFullColorWeighted.z = 0;
 			return;
 		}
-		if (!gldefsLights) {
-			gldefsLights = new("UV_GldefsLights");
+		if (!globals.gldefsLights) {
+			globals.gldefsLights = new("UV_GldefsLights");
 		}
-		if (!gldefsLights.parsed) {
-			gldefsLights.ParseAll();
+		// GLDEFS is session-global; parse once on first use and keep the result across maps and saves.
+		if (!globals.gldefsLights.parsed) {
+			globals.gldefsLights.ParseAll();
 		}
 		if (!lightAccumulator) {
 			lightAccumulator = new("UV_DynamicLightAccumulator");
@@ -2661,28 +2704,10 @@ class UV_HudVisorDraw : EventHandler
 
 		Vector3 playerViewDirection = UV_SmallUtils.GetDirectionFromAngles(playerViewYaw, playerViewPitch);
 		lightAccumulator.Reset(point, playerViewDirection);
-		ThinkerIterator iterator = ThinkerIterator.Create("DynamicLight");
-		DynamicLight light;
-
-		while ((light = DynamicLight(iterator.Next())) != null) {
-			if (light.bDormant) // if sleeping
-				continue;
-
-			// zdoom wiki: max mapunit radius is actually double the size argument
-			double effectiveRadius = light.args[DynamicLight.LIGHT_INTENSITY] * 2.0;
-			double directionAttenuation = 1.0;
-			if (light.bSpot) {
-				directionAttenuation = UV_SmallUtils.SpotlightConeAttenuation(light, point); // fade to 0 outside the cone
-			}
-			lightAccumulator.AddSample(
-			    light.pos,
-			    effectiveRadius,
-				(light.args[DynamicLight.LIGHT_RED], light.args[DynamicLight.LIGHT_GREEN], light.args[DynamicLight.LIGHT_BLUE]),
-				directionAttenuation
-            );
+		AddDynamicLightContributions(lightAccumulator);
+		if (globals.gldefsLights.hasBindings) {
+			AddActorLightContributions(lightAccumulator);
 		}
-
-		AddGLDefsLightContributions(lightAccumulator);
 
 		if (lightAccumulator.totalBrightness != lightAccumulator.totalBrightness) {
 			lightAccumulator.totalBrightness = 0.0;
@@ -3927,26 +3952,30 @@ class UV_DynamicLightAccumulator {
 	}
 
 	void AddSample(Vector3 lightPos, double effectiveRadius, Vector3 lightColor, double directionAttenuation) {
-		double distanceToLight = (lightPos - point).Length();
-		if (distanceToLight != distanceToLight || effectiveRadius != effectiveRadius)
+		Vector3 toLightDelta = lightPos - point;
+		double distanceSquared = toLightDelta.LengthSquared();
+		if (distanceSquared != distanceSquared || effectiveRadius != effectiveRadius)
 			return;
-		if (effectiveRadius <= 0.0 || distanceToLight >= effectiveRadius)
+		if (effectiveRadius <= 0.0 || distanceSquared >= effectiveRadius * effectiveRadius)
 			return;
 		if (directionAttenuation != directionAttenuation)
 			return;
 
+		double distanceToLight = sqrt(distanceSquared);
 		double distanceAttenuation = 1.0 - (distanceToLight / effectiveRadius);
 		double finalAttenuation = distanceAttenuation * directionAttenuation;
 
 		// How far off the player's view this light is (0 to 180 degrees if strictly behind)
 		// A light exactly at the player's position has no direction; treat it as full-facing
 		Vector3 toLight = playerViewDirection;
-		if (distanceToLight > 0.0001)
-			toLight = (lightPos - point).Unit();
+		if (distanceToLight > 0.0001) {
+			toLight = toLightDelta * (1.0 / distanceToLight);
+        }
 		double cosViewAngle = Clamp(playerViewDirection dot toLight, -1.0, 1.0);
 		double angleDegrees = acos(cosViewAngle);
-		if (angleDegrees != angleDegrees)
+		if (angleDegrees != angleDegrees) {
 			angleDegrees = 0.0;
+        }
 
 		// Full influence up to 65 degrees, then fades to 0 (up to 180 degrees)
 		double behindness = UV_SmallUtils.Smoothstep(75.0, 180.0, angleDegrees);
