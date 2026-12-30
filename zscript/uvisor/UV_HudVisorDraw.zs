@@ -1889,6 +1889,12 @@ class UV_HudVisorDraw : EventHandler
         if (e.name == "UV_SavegameLoaded") {
 			InitUIVars(); // called only in menu/console or on level start otherwise
 			needsTextureWarmUp = true;
+            // Preview transition timestamps are session-relative and aren't valid after a savegame load
+            previewTransitionBlend = 0.0;
+            previewTransitionStartTicks = 0.0;
+            previewTransitionStartBlend = 0.0;
+            isPreviewActive = false;
+            styleOffsetPreviewInitialized = false;
         }
     }
 	
