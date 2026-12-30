@@ -2057,6 +2057,17 @@ class UV_HudVisorDraw : EventHandler
 		} else {
 			SwayOffX = 0;
 			SwayOffY = 0;
+			mJumpOffset = 0;
+			mFallingOffset = 0;
+			mLandingOffset = 0;
+			wasDoubleJumpDetected = false;
+			PrevAngle = playerinf.mo.angle;
+			PrevPitch = playerinf.mo.pitch;
+			PrevVelZ = playerinf.mo.vel.z;
+			PrevCrouchFactor = playerinf.crouchfactor;
+			wasGrounded = playerinf.mo.pos.Z <= playerinf.mo.floorZ + 0.001;
+			slowBobTimer = 0;
+			lastBobTime = level.time / 35.0;
 		}
 
         // UI doesn't care about sway/shake ratio and should just use total values
@@ -2188,6 +2199,10 @@ class UV_HudVisorDraw : EventHandler
 		// Prevent spikes after menu or sway source changes
 		PrevAngle = playerinf.mo.angle;
 		PrevPitch = playerinf.mo.pitch;
+		PrevVelZ = playerinf.mo.vel.z;
+		PrevCrouchFactor = playerinf.crouchfactor;
+		wasGrounded = playerinf.mo.pos.Z <= playerinf.mo.floorZ + 0.001;
+		lastBobTime = level.time / 35.0;
 	}
 	
 	override void WorldThingDamaged(WorldEvent e) {
@@ -3644,6 +3659,11 @@ class UV_HudVisorDraw : EventHandler
 				mLandingOffset *= GetBulletTimeMovementDecay(0.75);
 				if (abs(mLandingOffset) < 0.01) mLandingOffset = 0;
 			}
+		} else {
+			mJumpOffset = 0;
+			mFallingOffset = 0;
+			mLandingOffset = 0;
+			wasDoubleJumpDetected = false;
 		}
 		
 		//// Crouch sway ////
