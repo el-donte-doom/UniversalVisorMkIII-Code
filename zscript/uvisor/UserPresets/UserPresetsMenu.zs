@@ -174,6 +174,7 @@ class OptionMenuItemUV_SaveUserPreset : OptionMenuItemSubmenu
 			handler.ExecuteCommand("SaveUserPreset",__uvisor_save_preset_name);
 			parentMenu.CleanDisplayedPresets(parentMenu.mDesc);
 			parentMenu.RebuildList(parentMenu.mDesc);
+			Menu.MenuSound("menu/advance");
 		}
 		return true;
 	}
