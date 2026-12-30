@@ -2399,7 +2399,7 @@ class UV_HudVisorDraw : EventHandler
 	}
 	
 	bool IsShakingDamageType(WorldEvent e) {
-		if (e.DamageFlags == DMG_EXPLOSION) {
+		if (e.DamageFlags & DMG_EXPLOSION) { // flags can be combined, so bitwise
 			return true;
 		}
 		for (int i = 0; i < shakingDamageTypes.Size(); i++) {
