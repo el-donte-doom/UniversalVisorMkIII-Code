@@ -618,6 +618,7 @@ class UV_HudVisorDraw : EventHandler
 	double timedAutoWiperTics;
 	const TIMED_AUTO_WIPER_ADD_TICKS = int(0.32 * TICRATE);
 	bool timedAutoWiperWasActive;
+	float timedAutoWiperLifetime;
 	
 	// Sounds
 	int warningSoundBasis;
@@ -2150,10 +2151,33 @@ class UV_HudVisorDraw : EventHandler
 		bloodVanishes = Cvar.GetCvar("uvisor_blood_vanishes", playerinf).GetBool();
 		bloodSize = Cvar.GetCVar("uvisor_blood_size", playerinf).GetFloat();
 		bloodRandomColors = Cvar.GetCvar("uvisor_blood_family_friendly_colors", playerinf).GetBool();
-		bloodMaxCount = min(Cvar.GetCVar("uvisor_blood_max_count", playerinf).GetInt(), BLOOD_MAX_SPLASHES);
+		bloodMaxCount = clamp(Cvar.GetCVar("uvisor_blood_max_count", playerinf).GetInt(), 0, BLOOD_MAX_SPLASHES);
+		// Drop splashes outside the new limit and keep the cursor in range
+		for (int i = bloodMaxCount; i < BLOOD_MAX_SPLASHES; i++) {
+			currentBloodSplashes[i] = null;
+		}
+		if (newBloodSplashNumber < 0 || newBloodSplashNumber >= bloodMaxCount) {
+			newBloodSplashNumber = 0;
+		}
 		bloodDetectionMode = Cvar.GetCVar("uvisor_blood_detection_mode", playerinf).GetInt();
 		bloodDefaultSaturationShiftCvar = Cvar.GetCVar("uvisor_blood_default_saturation_shift", playerinf).GetInt();
 		screenWiperMode = Cvar.GetCvar("uvisor_screen_wiper_mode", playerinf).GetInt();
+		// Start the screen wiper when blood lifetime cvar is set lower than shortest lifetime of a splash
+		if (screenWiperMode == 1 && timedAutoWiperWasActive && bloodLifetime < timedAutoWiperLifetime) {
+			bool hasActiveSplash = false;
+			for (int i = 0; i < bloodMaxCount; i++) {
+				if (currentBloodSplashes[i] != null && currentBloodSplashes[i].fadeOutTicker > 0) {
+					hasActiveSplash = true;
+					break;
+				}
+			}
+			if (hasActiveSplash && !isGlassDestroyed && screenWiperAnimTicker <= 0) {
+				StartScreenWiper();
+			} else {
+				timedAutoWiperTics = 0;
+				timedAutoWiperWasActive = false;
+			}
+		}
 		paramsForIsVisible.Fov = Cvar.GetCvar("fov", playerinf).GetFloat() + 40; // increased to consider enemies near screen edges
 		paramsForIsVisible.maxDist = bloodMaxInitDistance + playerinf.mo.Radius;
 		paramsForIsVisible.minDist = 1;
@@ -3209,6 +3233,9 @@ class UV_HudVisorDraw : EventHandler
 	}
 	
 	void InitBloodSplash(Color newBloodColor) {
+		if (bloodMaxCount <= 0) {
+			return;
+		}
 		UpdatePlayScreenScales();
 		if (timedAutoWiperTics <= 0 && !timedAutoWiperWasActive && screenWiperMode == 1) {
 			if (bloodLifeTime <= 0) {
@@ -3221,6 +3248,7 @@ class UV_HudVisorDraw : EventHandler
 				timedAutoWiperTics = bloodLifetime * TICRATE;
 			}
 			timedAutoWiperWasActive = true;
+			timedAutoWiperLifetime = bloodLifetime;
 		}
 		if (currentBloodSplashes[newBloodSplashNumber] && currentBloodSplashes[newBloodSplashNumber].fadeOutTicker > 0) {
 			if (screenWiperAnimTicker <= 0 && screenWiperMode >= 1) {
@@ -3273,9 +3301,11 @@ class UV_HudVisorDraw : EventHandler
 					currentBloodSplashes[i].fadeOutTicker = 0;
 				}
 			}
+			timedAutoWiperTics = 0;
+			timedAutoWiperWasActive = false;
+			timedAutoWiperLifetime = 0;
 			return;
 		}
-	
 		if (timedAutoWiperTics <= 0 && timedAutoWiperWasActive) {
 			timedAutoWiperWasActive = false;
 			for (int i = 0; i < bloodMaxCount; i++) {
