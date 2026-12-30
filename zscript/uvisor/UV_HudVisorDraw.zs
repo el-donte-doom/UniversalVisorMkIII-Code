@@ -659,7 +659,7 @@ class UV_HudVisorDraw : EventHandler
 	double dLightsBrightnessWeighted;
 	Vector3 dLightsFullColorWeighted;
 	UV_DynamicLightAccumulator lightAccumulator;
-	const GLDEFS_LIGHT_CONTRIBUTION_SCALE = 1.2;
+	const GLDEFS_LIGHT_CONTRIBUTION_SCALE = 1.4;
 
     // Bullet Time X compat
     bool bulletTimeActive;
