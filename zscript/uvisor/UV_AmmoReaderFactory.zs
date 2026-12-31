@@ -4,7 +4,7 @@ class UV_AmmoReaderFactory : Thinker {
     string readerClassName;
     
     static UV_AmmoReaderFactory Get() {
-        ThinkerIterator it = ThinkerIterator.Create("UV_AmmoReaderFactory");
+        ThinkerIterator it = ThinkerIterator.Create("UV_AmmoReaderFactory", STAT_STATIC);
         UV_AmmoReaderFactory factory;
         while (factory = UV_AmmoReaderFactory(it.Next())) {
             return factory;
@@ -15,7 +15,7 @@ class UV_AmmoReaderFactory : Thinker {
 			// Default reader class
 			factory.readerClassName = "UV_AmmoReader";
 		}
-        factory.ChangeStatNum(STAT_STATIC);
+        factory.ChangeStatNum(STAT_STATIC); // persistent non-ticking singleton
         return factory;
     }
     

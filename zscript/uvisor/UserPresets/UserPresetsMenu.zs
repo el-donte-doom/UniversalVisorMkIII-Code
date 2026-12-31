@@ -137,7 +137,7 @@ class OptionMenuItemUV_SaveUserPreset : OptionMenuItemSubmenu
 	
 	OptionMenuItemUV_SaveUserPreset Init()
 	{
-		Super.Init(StringTable.Localize("$JGPHUD_Presets_Menu_Confirm"), "", 0, true);
+		Super.Init("$JGPHUD_Presets_Menu_Confirm", "", 0, true);
 		return self;
 	}
 	
@@ -174,6 +174,7 @@ class OptionMenuItemUV_SaveUserPreset : OptionMenuItemSubmenu
 			handler.ExecuteCommand("SaveUserPreset",__uvisor_save_preset_name);
 			parentMenu.CleanDisplayedPresets(parentMenu.mDesc);
 			parentMenu.RebuildList(parentMenu.mDesc);
+			Menu.MenuSound("menu/advance");
 		}
 		return true;
 	}
@@ -237,6 +238,16 @@ class UV_UserPresetsMenu : OptionMenu
 		Array<String> keys;
 		
 		handler.presets.GetKeysInto(keys);
+		// Sort alphabetically case-insensitive
+		for (int i = 1; i < keys.Size(); i++) {
+			String currentPreset = keys[i];
+			int j = i - 1;
+			while (j >= 0 && UV_SmallUtils.CompareNoCase(keys[j], currentPreset) > 0) {
+				keys[j + 1] = keys[j];
+				j--;
+			}
+			keys[j + 1] = currentPreset;
+		}
 		let n = keys.Size();
 		if (n > 0) 
 		{

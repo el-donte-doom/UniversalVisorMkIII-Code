@@ -15,34 +15,26 @@ class UV_HudVisorDraw : EventHandler
 	
 	double scaledMaxSwayX; // Scaled to resolution
 	double scaledMaxSwayY; // Same
-	
-	int previousArmor;
-	int totalArmor;
-	int previousHealth;
-	int bloodMaxCount;
 
-	const STARTUP_BLACK_TICKS = int(1.72 * TICRATE);
-	const STARTUP_BLACK_SOLID_TICKS = TICRATE;
-	const STARTUP_SOUND_TICKS_BEFORE_FADE_IN = int(0.23 * TICRATE);
-	const ARMOR_GRID_STARTUP_DELAY_TICKS = int(0.15 * TICRATE);
-	
+    int totalArmor;
+    int bloodMaxCount;
 	bool hideHelmetInThirdPerson;
 	bool isThirdPerson;
-	
+
 	bool invisEffectOn;
 	bool radSuitOn;
 	bool nightVisionOn;
 	bool PB_NightVisionOn;
-	bool NV_PackInverseMapOn;
+	bool isNV_PackInverseMapOn;
 	bool invulnerabilityOn;
-	bool isVanillaInvulernabilityOn;
+	bool isPowerupInverseMapOn;
 	name lastColormappedPowerup;
 	bool isActiveColormap;
 	Color radsuitColor;
 	bool isLastPowerupColomapped;
 	bool isKnownColormapActive;
 	bool applyColormapToGlow;
-	bool blendColormap;
+	bool lessColormapOnHelmetParts;
 	Vector3 colormapMultRGB;
 	Vector3 colormapAddRGB;
 	Color combPlayerBlendAndPowerupBlendColor;
@@ -51,6 +43,8 @@ class UV_HudVisorDraw : EventHandler
 	double combinedBrightnessScale;
 	Vector3 prevCombinedFullColorScale;
 	Vector3 combinedFullColorScale;
+
+	const STARTUP_BLACK_SOLID_TICKS = TICRATE;
 	bool doingHelmetEquipAnim;
 	int swayFlags;
 	
@@ -70,7 +64,6 @@ class UV_HudVisorDraw : EventHandler
 		UV_ShowBloodSplashes   = 1 << 1,
 		UV_StartupAnimEnabled  = 1 << 2
 	}
-	
 
 	enum UV_SwayFlags
 	{
@@ -82,74 +75,6 @@ class UV_HudVisorDraw : EventHandler
 	
 	
 	///// UI CONTEXT VARS /////
-	
-	static const string topStyles[] = 
-	{
-		"None",					// 0
-		"Classic",				// 1
-		"MkII",	 		   	  	// 2
-		"Dark_Ages",		 	// 3
-		"Republic_Commando",	// 4
-		"Space_Marine",			// 5
-		"Simple",				// 6
-		"Simple_No_Top_Middle",	// 7
-		"Metroid",				// 8
-		"Plain_Glass",	     	// 9
-		"Hood"					// 10
-    };
-	
-	static const string bottomStyles[] =
-    {
-		"None",						// 0
-		"Classic", 			   		// 1
-		"MkII",	 			   		// 2
-		"Dark_Ages",			   	// 3
-		"Space_Marine",				// 4
-		"Simple",					// 5
-		"Classic_Top_As_Bottom",	// 6
-		"Plain_Glass"	   	   		// 7
-    };
-	
-	static const string cornerStyles[] =
-    {
-		"None",					// 0
-		"Classic", 		   		// 1
-		"MkII",	 		   		// 2
-		"Dark_Ages",		   	// 3
-		"Republic_Commando",	// 4
-		"Space_Marine",			// 5
-		"Simple",				// 6
-		"Metroid"				// 7
-    };
-	
-	static const string sideGlassStyles[] = 
-	{
-		"None",				// 0
-		"Plain_Glass"		// 1
-	};
-	
-	static const string tacticalOverlayStyles[] =
-    {	
-		"None",					// 0
-		"Classic", 	  	  		// 1
-		"Classic_2", 	  	  	// 2
-		"Classic_3", 	  	  	// 3
-		"2016",	 	  	  		// 4
-		"Master_Chief", 	  	// 5
-		"Noble_Six",			// 6
-		"Emile",				// 7
-		"Mister_Chief",  	 	// 8
-		"Republic_Commando",	// 9
-		"Sidelines",			// 10	
-		"Lost_in_Darkness",		// 11
-		"Diamond_Dragon",		// 12
-		"Diamond_Dragon_right",	// 13
-		"Diamond_Dragon_2",		// 14
-		"Metroid",				// 15
-		"Dirt",					// 16
-		"Dirt_clean",			// 17
-		"Corners"				// 18
-    };
 	
 	static const string armorGridShapeTypes[] = 
 	{
@@ -173,11 +98,20 @@ class UV_HudVisorDraw : EventHandler
 		BOTTOM_RIGHT
 	};
 	
-	enum UV_TextureTypes
+	enum UV_HelmetParts
 	{
 		PART_TOP,
 		PART_BOTTOM,
 		PART_CORNER,
+		PART_SIDE
+	};
+
+	enum UV_TextureTypes
+	{
+		PIECE_TOP,
+		PIECE_BOTTOM,
+		PIECE_CORNER,
+		PIECE_SIDE,
 		GLOW,
 		GLASS,
 		ARMOR_GRID,
@@ -186,16 +120,19 @@ class UV_HudVisorDraw : EventHandler
 	
 	enum UV_SeparateTogglesFlags
 	{
-		UV_ShowPartTop		= 1 << 0,
+		UV_ShowPieceTop		= 1 << 0,
 		UV_ShowGlowTop		= 1 << 1,
 		UV_ShowGlassTop		= 1 << 2,
-		UV_ShowPartBottom	= 1 << 3,
+		UV_ShowPieceBottom	= 1 << 3,
 		UV_ShowGlowBottom	= 1 << 4,
 		UV_ShowGlassBottom	= 1 << 5,
 		UV_ShowGlassSides	= 1 << 6,
-		UV_ShowPartCorners	= 1 << 7,
+		UV_ShowPieceCorners	= 1 << 7,
 		UV_ShowGlowCorners	= 1 << 8,
-		UV_ShowGlassCorners = 1 << 9
+		UV_ShowGlassCorners = 1 << 9,
+		UV_ShowPieceSides	= 1 << 10,
+		UV_ShowGlowSides	= 1 << 11,
+		UV_SeparateTogglesInitialized = 1 << 12
 	}
 	
 	ui bool initialUIInitDone;
@@ -226,22 +163,24 @@ class UV_HudVisorDraw : EventHandler
 	ui int prevTexRes;
 	ui string texResPath;
 	
-	ui int styleTop;
-	ui int styleBottom;
-	ui int styleCorners;
-	ui int styleSideGlass;
-	ui int styleTacticalOverlay_1;
-	ui int styleTacticalOverlay_2;
+	ui string styleTop;
+	ui string styleBottom;
+	ui string styleCorners;
+	ui string styleSides;
+	ui string styleTacticalOverlay_1;
+	ui string styleTacticalOverlay_2;
 
 	ui bool translucentGlowStyle;
-	ui Color colorPartTop;
-	ui bool syncPartColors;
-	ui Color colorPartBottom;
-	ui Color colorPartCorners;
+	ui Color colorPieceTop;
+	ui bool syncPieceColors;
+	ui Color colorPieceBottom;
+	ui Color colorPieceCorners;
+	ui Color colorPieceSides;
 	ui Color colorGlow;
 	ui Color baseColorGlow;
 	ui bool syncGlowGlassColors;
 	ui Color colorGlass;
+	ui Color baseColorGlass;
 	ui bool syncGlassTacticalOverlayColors;
 	ui Color colorTacticalOverlay_1;
 	ui Color colorTacticalOverlay_2;
@@ -250,10 +189,11 @@ class UV_HudVisorDraw : EventHandler
 	ui Color baseColorArmorGrid;
 	ui int renderStyleArmorGrid;
 	
-	ui float alphaParts;
-	ui float baseAlphaParts;
+	ui float alphaPieces;
+	ui float baseAlphaPieces;
 	ui float baseAlphaGlow;
 	ui float alphaGlow;
+	ui bool isGlowGlitching;
 	ui float alphaGlass;
 	ui float baseAlphaGlass;
 	ui float alphaTactical_1;
@@ -266,8 +206,8 @@ class UV_HudVisorDraw : EventHandler
 	ui float baseAlphaCracks;
 	ui float alphaBlood;
 	ui bool overrideAlphaBottom;
-	ui float alphaPartBottom;
-	ui float baseAlphaPartBottom;
+	ui float alphaPieceBottom;
+	ui float baseAlphaPieceBottom;
 	ui float alphaGlowBottom;
 	ui float baseAlphaGlowBottom;
 	ui float alphaGlassBottom;
@@ -276,14 +216,19 @@ class UV_HudVisorDraw : EventHandler
 	ui int separateTogglesFlags;
 	ui int autoHideCornersMode;
 	ui int autoHideCornersScreenSize;
-	ui bool showGlassSides;
 	
 	ui int offsetTop;
 	ui int offsetBottom;
 	ui int offsetCornersX;
 	ui int offsetCornersY;
-	ui int offsetSidesGlass;
+	ui int offsetSides;
 	ui int offsetTacticalMarks;
+	const PREVIEW_TRANSITION_TICK = int(0.4 * TICRATE);
+	ui double previewTransitionBlend;
+	ui double previewTransitionStartTicks;
+	ui double previewTransitionStartBlend;
+	ui bool isPreviewActive;
+	ui bool styleOffsetPreviewInitialized;
 	ui float widthScaleBottom;
 	ui float widthScaleCorners;
 	
@@ -309,18 +254,22 @@ class UV_HudVisorDraw : EventHandler
 	ui string cracksBasePath;
 	ui string CommonGraphicsPath;
 	
-	ui TextureID texPartTop;
-	ui TextureID texPartBottom;
-	ui TextureID texPartCornerLeft;
-	ui TextureID texPartCornerRight;
-	ui TextureID texPartTacticalMarkLeft;
-	ui TextureID texPartTacticalMarkRight;
+	ui TextureID texPieceTop;
+	ui TextureID texPieceBottom;
+	ui TextureID texPieceCornerLeft;
+	ui TextureID texPieceCornerRight;
+	ui TextureID texPieceSideLeft;
+	ui TextureID texPieceSideRight;
+	ui TextureID texTacticalMarkLeft;
+	ui TextureID texTacticalMarkRight;
 	ui TextureID texGlowTacticalMarkLeft;
 	ui TextureID texGlowTacticalMarkRight;
 	ui TextureID texGlowTop;
 	ui TextureID texGlowBottom;
 	ui TextureID texGlowCornerLeft;
 	ui TextureID texGlowCornerRight;
+	ui TextureID texGlowSideLeft;
+	ui TextureID texGlowSideRight;
 	ui TextureID texGlassTop;
 	ui TextureID texGlassBottom;
 	ui TextureID texGlassCornerLeft;
@@ -361,6 +310,10 @@ class UV_HudVisorDraw : EventHandler
 	double scaleFactorHeightPlay;
 	int mainGameplayFlagsPlay;
 	int mainVisualFlagsPlay;
+    const STARTUP_BLACK_TICKS = int(1.72 * TICRATE);
+    int previousArmor;
+    int armorBeforeDamage;
+    int previousHealth;
 	bool isGlassDestroyed;
 	bool hideGlassIfEmptyArmorPlayContext;
 	bool transparencyEffectWhenInvis;
@@ -372,9 +325,9 @@ class UV_HudVisorDraw : EventHandler
 	name NVNightVisionInverseMapClass;
 	name PB_HelmetAnimClass;
 	name invulnerableClass;
-	name nightVisionClass;
 	name PB_SpeedPowerupClass;
 	name PB_QuadDamagePowerupClass;
+	name D_DeluxeTimeFreezeIronFeet;
 	Array<Color> powerupBlendColors;
 	static const name isDemonPlayerFlags[] = {
 		'isDemonPlayer', // using only this one isn't reliable cause it's not set if two nearby demon powerups picked up very quickly
@@ -526,9 +479,10 @@ class UV_HudVisorDraw : EventHandler
 	const ARMOR_GRID_HEAVY_DAMAGE_ANIM_TICKS = int(0.35 * TICRATE);
 	const ARMOR_GRID_DAMAGE_MAX_HOLD_TICKS = int(0.6 * TICRATE);
 	const ARMOR_GRID_DAMAGE_HOLD_TICKS_INCREMENT = int(0.29 * TICRATE);
-	int armorGridDamageAnimTicker;
-	int armorGridHeavyDamageTicker;
-	int armorGridDamageHoldTicks;
+    const ARMOR_GRID_STARTUP_DELAY_TICKS = int(0.15 * TICRATE);
+	double armorGridDamageAnimTicker;
+	double armorGridHeavyDamageTicker;
+	double armorGridDamageHoldTicks;
 	double prevUsualArmorGridAlpha;
 	double usualArmorGridAlpha;
 	double prevDamageArmorGridAlpha;
@@ -538,7 +492,7 @@ class UV_HudVisorDraw : EventHandler
 	
 	const GRID_IDLE_CYCLE_TICKS = 7 * TICRATE;
     const GRID_IDLE_FADE_TICKS = TICRATE;
-	int gridIdleTimer;
+	double gridIdleTimer;
 	int gridIdleNextTriggerTick;
 	double prevGridIdleAlphaImage_1;
 	double gridIdleAlphaImage_1;
@@ -550,8 +504,13 @@ class UV_HudVisorDraw : EventHandler
 	int armorGridDisplayModePlay;
 	bool wasArmorGridShown;
 	const ARMOR_GRID_EQUIP_TICKS = int(0.52 * TICRATE);
+	const ARMOR_GRID_UNEQUIP_TICKS = int(0.5 * TICRATE);
 	const ARMOR_GRID_EQUIP_SIZE_MULT = 2.5;
 	double armorGridEquipTicker;
+	double armorGridUnequipTicker;
+	bool isGridUnequipAnimActive;
+	vector2 armorGridUnequipStartSize;
+	vector2 armorGridUnequipStartCoords;
 	vector2 prevArmorGridSize;
 	vector2 prevArmorGridCoords;
 	vector2 armorGridSize;
@@ -617,7 +576,7 @@ class UV_HudVisorDraw : EventHandler
 	bool initalCracksUpdateDone; // to prevent crack's sound at level start when small health/armor
 	const CRACKS_FADE_TICKS = int(0.15 * TICRATE);
 	const CRACKS_FASTER_FADE_TICKS = int(0.09 * TICRATE);
-	int cracksFadeTicker;
+	double cracksFadeTicker;
 	double prevF_InCracksAlpha;
 	double f_InCracksAlpha;
 	double prevF_OutCracksAlpha;
@@ -629,7 +588,6 @@ class UV_HudVisorDraw : EventHandler
 	const BLOOD_FADE_IN_TICS = 5;
 	const BLOOD_MAX_SPLASHES = 50;
 	const BLOOD_MAX_TEXTURE_ID = 30;
-	int TexResPlayContext;
 	string CommonGraphicsPathPlayContext;
 	int bloodFreq;
 	int bloodMaxInitDistance;
@@ -652,14 +610,15 @@ class UV_HudVisorDraw : EventHandler
 	
 	// Screen wiper
 	const SCREEN_WIPER_TICKS = int(1.15 * TICRATE);
-	int screenWiperAnimTicker;
+	double screenWiperAnimTicker;
 	double clipRatio;
 	double clipRatioInverted;
 	double prevClipRatioInverted;
 	int screenWiperMode;
-	int timedAutoWiperTics;
-	const TIMED_AUTO_WIPER_ADD_TICKS = int(0.58 * TICRATE);
+	double timedAutoWiperTics;
+	const TIMED_AUTO_WIPER_ADD_TICKS = int(0.32 * TICRATE);
 	bool timedAutoWiperWasActive;
+	float timedAutoWiperLifetime;
 	
 	// Sounds
 	int warningSoundBasis;
@@ -671,6 +630,7 @@ class UV_HudVisorDraw : EventHandler
 	bool warningAmmo2Active;
 	double cracksVolume;
 	double hitVolume;
+	double gridPowerUpVolume;
 	double armorDepletedVolume;
 	bool breathDisableIfNoGlass;
 	double prevBreathVolume;
@@ -681,6 +641,7 @@ class UV_HudVisorDraw : EventHandler
 	int breathSoundChannel;
 	double startupVolume;
 	double screenWiperVolume;
+    const STARTUP_SOUND_TICKS_BEFORE_FADE_IN = int(0.23 * TICRATE);
 	
 	// Ammo
 	UV_AmmoData ammoData;
@@ -691,12 +652,23 @@ class UV_HudVisorDraw : EventHandler
 	bool lowAmmo1Active;
 	int lowAmmo2Ticker;
 	bool lowAmmo2Active;
-	UV_AmmoReaderFactory ammoReaderFactory;
+	UV_AmmoReaderFactory ammoReaderFactory; // kept for savegame compatibility, the factory is resolved with UV_AmmoReaderFactory.Get()
 	bool shouldSkipWeaponData; // for ledge grabbing, etc.
 	
 	// Dynamic lights
 	double dLightsBrightnessWeighted;
 	Vector3 dLightsFullColorWeighted;
+	UV_DynamicLightAccumulator lightAccumulator;
+	const GLDEFS_LIGHT_CONTRIBUTION_SCALE = 1.4;
+
+    // Bullet Time X compat
+    bool bulletTimeActive;
+    int bulletTimeWorldSlow;
+    int bulletTimeMovementSlow;
+    int bulletTimeSoundSlow;
+    const BULLET_TIME_SOUND_PITCH_SHIFT_SCALE = 1.4;
+    double shakeSlowAccumulator;
+    double prevBulletTimeSoundPitch;
 		
 	
 	
@@ -708,10 +680,6 @@ class UV_HudVisorDraw : EventHandler
             return;
 		}
 			
-		if (Cvar.GetCvar("uvisor_mod_enabled", playerinf).GetBool() == 0) {
-			return;
-		}
-				
 		if (gamestate != GS_LEVEL) {
             return; // Prevent drawing helmet in main menu with mods overriding Titlemap
 		}
@@ -719,16 +687,29 @@ class UV_HudVisorDraw : EventHandler
 		if (!initialPlayInitDone) {
 			return; // In case a map was started with disabled mod and then it was turned on
 		}
-	
-		if ((hideHelmetInThirdPerson && isThirdPerson) || isDemonPlayer) {
-			return;
-		}
-		
-		if (Menu.GetCurrentMenu() != null || consolestate) {
+		bool menuOpen = Menu.GetCurrentMenu() != null || consolestate;
+		if (menuOpen) {
 			EventHandler.SendNetworkEvent("Menu_Opened"); // Notify play context that menu was opened to update some play vars
 			// Update these vars only on startup, savegame load or in options menu or console, no need in the actual gameplay
 			InitUiVars();
-		} else if (!initialUIInitDone) {
+		}
+
+		FracTicGlobal = e.FracTic;
+		UpdateStyleOffsetPreview();
+
+		if (Cvar.GetCvar("uvisor_mod_enabled", playerinf).GetBool() == 0) {
+			return;
+		}
+
+		if ((hideHelmetInThirdPerson && isThirdPerson) || isDemonPlayer) {
+			return;
+		}
+
+		// Refresh scale here so resolution changes apply even without opening a menu
+		scaleFactorWidth = double(Screen.GetWidth()) / BASE_SCREEN_WIDTH;
+		scaleFactorHeight = double(Screen.GetHeight()) / BASE_SCREEN_HEIGHT;
+
+		if (!menuOpen && !initialUIInitDone) {
 			InitUiVars();
 			needsTextureWarmUp = true; 
 			// needsTextureWarmUp: draw fullscreen textures with alpha 0 to avoid stutter when they're firstly drawn midgame
@@ -738,7 +719,7 @@ class UV_HudVisorDraw : EventHandler
 		if (doingHelmetEquipAnim)
 			return;
 		
-		if (prevGametic != gametic || Menu.GetCurrentMenu() != null || consolestate || !initialUIInitDone) {
+		if (prevGametic != gametic || menuOpen || !initialUIInitDone) {
 			// Calculations which better be in UI context to instantly update hud when changing options in the menu
 			// (e.g. gameplay color steps)
 			// But for performance do them only each gametic (not FracTic) like in WorldTick
@@ -749,6 +730,7 @@ class UV_HudVisorDraw : EventHandler
 			if (ammoData) {
 				SetAmmoColors();
 			}
+			bool hasAmmoData = ammoData != null && ammoData.weaponClassName.Length() > 0;
 			
 			colorGlow = baseColorGlow;
 									
@@ -756,18 +738,19 @@ class UV_HudVisorDraw : EventHandler
 				colorGlow = colorHealth;
 			} else if (gameplayColorBasisGlow == 2) {
 				colorGlow = colorArmor;
-			} else if (gameplayColorBasisGlow == 3) {
+			} else if (gameplayColorBasisGlow == 3 && hasAmmoData) {
 				colorGlow = colorAmmo1;
-			} else if (gameplayColorBasisGlow == 4) {
+			} else if (gameplayColorBasisGlow == 4 && hasAmmoData) {
 				colorGlow = colorAmmo2;
 			}
+			colorGlass = baseColorGlass;
 			if (gameplayColorBasisGlass == 1) {
 				colorGlass = colorHealth;
 			} else if (gameplayColorBasisGlass == 2) {
 				colorGlass = colorArmor;
-			} else if (gameplayColorBasisGlass == 3) {
+			} else if (gameplayColorBasisGlass == 3 && hasAmmoData) {
 				colorGlass = colorAmmo1;
-			} else if (gameplayColorBasisGlass == 4) {
+			} else if (gameplayColorBasisGlass == 4 && hasAmmoData) {
 				colorGlass = colorAmmo2;
 			} 
 
@@ -813,8 +796,6 @@ class UV_HudVisorDraw : EventHandler
 			//// prevGametic is incremented in another block later
 		}
 		
-		FracTicGlobal = e.FracTic;
-
 		UpdateUiSwayVars();
 		
 		if (screenWiperAnimTicker > 0) {
@@ -827,7 +808,7 @@ class UV_HudVisorDraw : EventHandler
 		
 		Screen.ClearClipRect();
 		
-		if (showArmorGrid && isArmorGridShownVar) {
+		if (showArmorGrid && (isArmorGridShownVar || isGridUnequipAnimActive)) {
 			DrawArmorGrid();
 		} else if (needsTextureWarmUp) {
 			DrawArmorGridTexture(
@@ -859,19 +840,19 @@ class UV_HudVisorDraw : EventHandler
 		}
 		
 		if (showTacticalOverlay) {
-			if (styleTacticalOverlay_1 != 0) {
+			if (styleTacticalOverlay_1 != "none") {
 				DrawFullScreenTexture(texTacticalOverlay_1, alphaTactical_1, 
 					colorTacticalOverlay_1, expandX: hudExpansionX, expandY: hudExpansionY);
 			}
-			if (styleTacticalOverlay_2 != 0) {
+			if (styleTacticalOverlay_2 != "none") {
 				DrawFullScreenTexture(texTacticalOverlay_2, alphaTactical_2, 
 					colorTacticalOverlay_2, expandX: hudExpansionX, expandY: hudExpansionY);
 			}
 		} else if (needsTextureWarmUp) {
-			if (styleTacticalOverlay_1 != 0) {
+			if (styleTacticalOverlay_1 != "none") {
 				DrawFullScreenTexture(texTacticalOverlay_1, 0, colorTacticalOverlay_1);
 			}
-			if (styleTacticalOverlay_2 != 0) {
+			if (styleTacticalOverlay_2 != "none") {
 				DrawFullScreenTexture(texTacticalOverlay_2, 0, colorTacticalOverlay_2);
 			}
 		}
@@ -884,20 +865,24 @@ class UV_HudVisorDraw : EventHandler
 			);
 			DrawFullScreenTexture(newCracksTex, 0, colorGlassCracks);
 		}
-		
+
+		if (playerinf.health > 0) {
+			isGlowGlitching = false;
+		}
 		if (showGlow) {
 			if (playerinf.health > 0) {
 				alphaGlow = baseAlphaGlow;
 				alphaGlowBottom = baseAlphaGlowBottom;
 			} else {
 				// Simulate glow glitches
-				if (prevGametic != gametic) {					
+				if (prevGametic != gametic) {
 					if (level.time % 3 == 0 || level.time % 7 == 0 || level.time % 5 == 0) {
-						alphaGlow = 0;
+						isGlowGlitching = true;
 					} else if (level.time % 11 == 0) {
-						alphaGlow = baseAlphaGlow;
+						isGlowGlitching = false;
 					}
 				}
+				alphaGlow = isGlowGlitching ? 0 : baseAlphaGlow;
 			}
 			DrawGlow();
 		} else if (needsTextureWarmUp) {
@@ -907,12 +892,12 @@ class UV_HudVisorDraw : EventHandler
 		}
 		
 		if (showPieces) {
-			alphaParts = baseAlphaParts;
-			alphaPartBottom = baseAlphaPartBottom;
+			alphaPieces = baseAlphaPieces;
+			alphaPieceBottom = baseAlphaPieceBottom;
 			DrawPieces();
 		} else if (needsTextureWarmUp) {
-			alphaParts = 0;
-			alphaPartBottom = 0;
+			alphaPieces = 0;
+			alphaPieceBottom = 0;
 			DrawPieces();
 		}
 		
@@ -926,10 +911,6 @@ class UV_HudVisorDraw : EventHandler
     }
 	
 	ui void InitUiVars() {
-		scaleFactorWidth = double(Screen.GetWidth()) / BASE_SCREEN_WIDTH;
-		// Manual scaling and positioning, because we're not extending BaseStatusBar (to draw along with existing HUDs)
-		scaleFactorHeight = double(Screen.GetHeight()) / BASE_SCREEN_HEIGHT;
-		
 		int mainVisualFlagsUI = Cvar.GetCvar("uvisor_main_visual_flags", playerinf).GetInt();
 		int mainGameplayFlagsUI = Cvar.GetCvar("uvisor_main_gameplay_flags", playerinf).GetInt();
 		showPieces = mainVisualFlagsUI & UV_ShowPieces;
@@ -945,25 +926,38 @@ class UV_HudVisorDraw : EventHandler
 		showGlassCracks = mainGameplayFlagsUI & UV_ShowGlassCracks;
 		showBloodSplashes = mainGameplayFlagsUI & UV_ShowBloodSplashes;
 		
-		styleTop = Cvar.GetCvar("uvisor_style_helmet_top", playerinf).GetInt();
-		styleBottom = Cvar.GetCvar("uvisor_style_helmet_bottom", playerinf).GetInt();
-		styleCorners = Cvar.GetCvar("uvisor_style_helmet_corners", playerinf).GetInt();
-		styleSideGlass = Cvar.GetCvar("uvisor_style_side_glass", playerinf).GetInt();
-		styleTacticalOverlay_1 = Cvar.GetCvar("uvisor_style_tactical_overlay_1", playerinf).GetInt();
-		styleTacticalOverlay_2 = Cvar.GetCvar("uvisor_style_tactical_overlay_2", playerinf).GetInt();
+		UV_HelmetStyleManager styleManager = UV_HelmetStyleManager(StaticEventHandler.Find("UV_HelmetStyleManager"));
+		styleTop = styleManager.ResolveStyleId(
+		    styleManager.styles, Cvar.GetCvar("uvisor_style_helmet_top", playerinf).GetString(), UV_HudVisorDraw.PART_TOP
+        );
+		styleBottom = styleManager.ResolveStyleId(
+		    styleManager.styles, Cvar.GetCvar("uvisor_style_helmet_bottom", playerinf).GetString(), UV_HudVisorDraw.PART_BOTTOM
+        );
+		styleCorners = styleManager.ResolveStyleId(
+		    styleManager.styles, Cvar.GetCvar("uvisor_style_helmet_corners", playerinf).GetString(), UV_HudVisorDraw.PART_CORNER
+        );
+		styleSides = styleManager.ResolveStyleId(
+		    styleManager.styles, Cvar.GetCvar("uvisor_style_side_glass", playerinf).GetString(), UV_HudVisorDraw.PART_SIDE
+        );
+		UV_TacticalOverlayStyleManager overlayStyleManager = UV_TacticalOverlayStyleManager(StaticEventHandler.Find("UV_TacticalOverlayStyleManager"));
+		styleTacticalOverlay_1 = overlayStyleManager.ResolveStyleId(Cvar.GetCvar("uvisor_style_tactical_overlay_1", playerinf).GetString());
+		styleTacticalOverlay_2 = overlayStyleManager.ResolveStyleId(Cvar.GetCvar("uvisor_style_tactical_overlay_2", playerinf).GetString());
 
 		translucentGlowStyle = Cvar.GetCvar("uvisor_translucent_glow_style", playerinf).GetBool();
 		
-		colorPartTop = Cvar.GetCvar("uvisor_color_part_top", playerinf).GetString();
-		syncPartColors = Cvar.GetCvar("uvisor_sync_part_colors", playerinf).GetBool();
-		colorPartBottom;
-		colorPartCorners;
-		if (syncPartColors) {
-			colorPartBottom = colorPartTop;
-			colorPartCorners = colorPartTop;
+		colorPieceTop = Cvar.GetCvar("uvisor_color_part_top", playerinf).GetString();
+		syncPieceColors = Cvar.GetCvar("uvisor_sync_part_colors", playerinf).GetBool();
+		colorPieceBottom;
+		colorPieceCorners;
+		colorPieceSides;
+		if (syncPieceColors) {
+			colorPieceBottom = colorPieceTop;
+			colorPieceCorners = colorPieceTop;
+			colorPieceSides = colorPieceTop;
 		} else {
-			colorPartBottom = Cvar.GetCvar("uvisor_color_part_bottom", playerinf).GetString();
-			colorPartCorners = Cvar.GetCvar("uvisor_color_part_corners", playerinf).GetString();
+			colorPieceBottom = Cvar.GetCvar("uvisor_color_part_bottom", playerinf).GetString();
+			colorPieceCorners = Cvar.GetCvar("uvisor_color_part_corners", playerinf).GetString();
+			colorPieceSides = Cvar.GetCvar("uvisor_color_part_sides", playerinf).GetString();
 		}
 		
 		colorGlow = Cvar.GetCvar("uvisor_color_glow", playerinf).GetString();
@@ -976,16 +970,17 @@ class UV_HudVisorDraw : EventHandler
 		} else {
 			colorGlass = Cvar.GetCvar("uvisor_color_glass", playerinf).GetString();
 		}
+		baseColorGlass = colorGlass;
 		colorTacticalOverlay_1 = Cvar.GetCvar("uvisor_color_tactical_overlay_1", playerinf).GetString();
 		colorTacticalOverlay_2 = Cvar.GetCvar("uvisor_color_tactical_overlay_2", playerinf).GetString();
 		colorGlassCracks =  Cvar.GetCvar("uvisor_color_glass_cracks", playerinf).GetString();
 		colorArmorGrid =  Cvar.GetCvar("uvisor_color_armor_grid", playerinf).GetString();
 		baseColorArmorGrid = colorArmorGrid;
 
-		alphaParts = Cvar.GetCvar("uvisor_alpha_parts", playerinf).GetFloat();
-		baseAlphaParts = alphaParts;
+		alphaPieces = Cvar.GetCvar("uvisor_alpha_parts", playerinf).GetFloat();
+		baseAlphaPieces = alphaPieces;
 		alphaGlow = Cvar.GetCvar("uvisor_alpha_glow", playerinf).GetFloat();
-		baseAlphaGlow = alphaGlow; // used for health < 0 "glitches"
+		baseAlphaGlow = alphaGlow; // used for health <= 0 "glitches"
 		alphaGlass = Cvar.GetCvar("uvisor_alpha_glass", playerinf).GetFloat();
 		baseAlphaGlass = alphaGlass;
 		alphaTactical_1 = Cvar.GetCvar("uvisor_alpha_tactical_1", playerinf).GetFloat();
@@ -998,22 +993,26 @@ class UV_HudVisorDraw : EventHandler
 		baseAlphaCracks = alphaCracks;
 		alphaBlood = Cvar.GetCvar("uvisor_alpha_blood", playerinf).GetFloat();
 		overrideAlphaBottom = Cvar.GetCvar("uvisor_override_alpha_bottom", playerinf).GetBool();
-		alphaPartBottom = Cvar.GetCvar("uvisor_alpha_part_bottom", playerinf).GetFloat();
-		baseAlphaPartBottom = alphaPartBottom;
+		alphaPieceBottom = Cvar.GetCvar("uvisor_alpha_part_bottom", playerinf).GetFloat();
+		baseAlphaPieceBottom = alphaPieceBottom;
 		alphaGlowBottom = Cvar.GetCvar("uvisor_alpha_glow_bottom", playerinf).GetFloat();
 		baseAlphaGlowBottom = alphaGlowBottom;
 		alphaGlassBottom = Cvar.GetCvar("uvisor_alpha_glass_bottom", playerinf).GetFloat();
 		baseAlphaGlassBottom = alphaGlassBottom;
 		
-		separateTogglesFlags = Cvar.GetCvar("uvisor_separate_toggles_flags", playerinf).GetInt();
+		CVar separateTogglesCvar = Cvar.GetCvar("uvisor_separate_toggles_flags", playerinf);
+		separateTogglesFlags = separateTogglesCvar.GetInt();
+		// One-time migration to enable sides piece and glow as the old cvar config only had glass sides toggle
+		if (!(separateTogglesFlags & UV_SeparateTogglesInitialized)) {
+			if (separateTogglesFlags & UV_ShowGlassSides) {
+				separateTogglesFlags |= UV_ShowPieceSides | UV_ShowGlowSides;
+			}
+			separateTogglesFlags |= UV_SeparateTogglesInitialized;
+			separateTogglesCvar.SetInt(separateTogglesFlags);
+		}
 		autoHideCornersMode = Cvar.GetCvar("uvisor_auto_hide_corners_mode", playerinf).GetInt(); 
 		autoHideCornersScreenSize = Cvar.GetCvar("uvisor_auto_hide_corners_screensize", playerinf).GetInt(); 
 
-		offsetTop = Cvar.GetCvar("uvisor_offset_top", playerinf).GetInt();
-		offsetBottom = Cvar.GetCvar("uvisor_offset_bottom", playerinf).GetInt();
-		offsetCornersX = Cvar.GetCvar("uvisor_offset_corners_x", playerinf).GetInt();
-		offsetCornersY = Cvar.GetCvar("uvisor_offset_corners_y", playerinf).GetInt();
-		offsetSidesGlass = Cvar.GetCvar("uvisor_offset_sides_glass", playerinf).GetInt();
 		offsetTacticalMarks = Cvar.GetCvar("uvisor_offset_tactical_marks", playerinf).GetInt();
 		widthScaleBottom = Cvar.GetCvar("uvisor_width_scale_bottom", playerinf).GetFloat();
 		widthScaleCorners = Cvar.GetCvar("uvisor_width_scale_corners", playerinf).GetFloat();
@@ -1037,51 +1036,47 @@ class UV_HudVisorDraw : EventHandler
 		isGL_EnhancedNV = Cvar.GetCvar("gl_enhanced_nightvision", playerinf).GetBool();
 		
 		int texRes = Cvar.GetCvar("uvisor_tex_res", playerinf).GetInt();
-		if (texRes == 0) {
-			texResPath = "High_Res";
-		} else if (texRes == 1) {
-			texResPath = "Med_Res";
-		} else {
-			texResPath = "Low_Res";
-		}
+		texResPath = UV_SmallUtils.GetTexResPath(texRes);
 		if (texRes != prevTexRes) {
 			needsTextureWarmup = true;
 		}
 		prevTexRes = texRes;
-		String helmetGraphicsPath = "graphics/" .. texResPath .. "/Helmets/";
-		commonGraphicsPath = "graphics/" .. texResPath .. "/Common/";
-		cracksBasePath = "graphics/" .. texResPath .. "/Common/Cracks/";
+		String helmetGraphicsPath = "graphics/uvisor/" .. texResPath .. "/Helmets/";
+		commonGraphicsPath = "graphics/uvisor/" .. texResPath .. "/Common/";
+		cracksBasePath = "graphics/uvisor/" .. texResPath .. "/Common/Cracks/";
 		
-		texPartTacticalMarkLeft = TexMan.CheckForTexture(commonGraphicsPath .. "Tactical_Marks/Part_Tactical_Mark_Left.png");
-		texPartTacticalMarkRight = TexMan.CheckForTexture(commonGraphicsPath .. "Tactical_Marks/Part_Tactical_Mark_Right.png");
+		texTacticalMarkLeft = TexMan.CheckForTexture(commonGraphicsPath .. "Tactical_Marks/Tactical_Mark_Left.png");
+		texTacticalMarkRight = TexMan.CheckForTexture(commonGraphicsPath .. "Tactical_Marks/Tactical_Mark_Right.png");
 		texGlowTacticalMarkLeft = TexMan.CheckForTexture(commonGraphicsPath .. "Tactical_Marks/Glow_Tactical_Mark_Left.png");
 		texGlowTacticalMarkRight = TexMan.CheckForTexture(commonGraphicsPath .. "Tactical_Marks/Glow_Tactical_Mark_Right.png");
-		String tacticalOverlay_1_Name = tacticalOverlayStyles[Clamp(styleTacticalOverlay_1, 0, tacticalOverlayStyles.Size() - 1)];
-		String tacticalOverlay_2_Name = tacticalOverlayStyles[Clamp(styleTacticalOverlay_2, 0, tacticalOverlayStyles.Size() - 1)];
  		texTacticalOverlay_1 = TexMan
-			.CheckForTexture(commonGraphicsPath .. "Tactical_Lines_Decals/Overlay_" .. tacticalOverlay_1_Name .. ".png");
+			.CheckForTexture(commonGraphicsPath .. "Tactical_Overlays/" .. styleTacticalOverlay_1 .. ".png");
 		texTacticalOverlay_2 = TexMan
-			.CheckForTexture(commonGraphicsPath .. "Tactical_Lines_Decals/Overlay_" .. tacticalOverlay_2_Name .. ".png");
+			.CheckForTexture(commonGraphicsPath .. "Tactical_Overlays/" .. styleTacticalOverlay_2 .. ".png");
 		String armorGridTexturesPath = GetArmorGridTexturesPath();
 		texArmorGrid = TexMan.CheckForTexture(armorGridTexturesPath .. "/armor_grid.png");
 		texArmorGridIdleAnim = TexMan.CheckForTexture(armorGridTexturesPath .. "/armor_grid_idle_anim.png");
 		texArmorGridDamage = TexMan.CheckForTexture(armorGridTexturesPath .. "/armor_grid_damage.png");
 		texArmorGridDamageHeavy = TexMan.CheckForTexture(armorGridTexturesPath .. "/armor_grid_damage_heavy.png");
 		
-		String topStylePath = helmetGraphicsPath .. topStyles[Clamp(styleTop, 0, topStyles.Size() - 1)];
-		String bottomStylePath = helmetGraphicsPath .. bottomStyles[Clamp(styleBottom, 0, bottomStyles.Size() - 1)];
-		String cornersStylePath = helmetGraphicsPath .. cornerStyles[Clamp(styleCorners, 0, cornerStyles.Size() - 1)];
-		String sideStylePath = helmetGraphicsPath .. sideGlassStyles[Clamp(styleSideGlass, 0, sideGlassStyles.Size() - 1)];
+		String topStylePath = helmetGraphicsPath .. styleTop;
+		String bottomStylePath = helmetGraphicsPath .. styleBottom;
+		String cornersStylePath = helmetGraphicsPath .. styleCorners;
+		String sideStylePath = helmetGraphicsPath .. styleSides;
 		
-		texPartTop = TexMan.CheckForTexture(topStylePath .. "/Part_Top.png");
-		texPartBottom = TexMan.CheckForTexture(bottomStylePath .. "/Part_Bottom.png");
-		texPartCornerLeft = TexMan.CheckForTexture(cornersStylePath .. "/Part_Corner_Left.png");
-		texPartCornerRight = TexMan.CheckForTexture(cornersStylePath .. "/Part_Corner_Right.png");
+		texPieceTop = TexMan.CheckForTexture(topStylePath .. "/Piece_Top.png");
+		texPieceBottom = TexMan.CheckForTexture(bottomStylePath .. "/Piece_Bottom.png");
+		texPieceCornerLeft = TexMan.CheckForTexture(cornersStylePath .. "/Piece_Corner_Left.png");
+		texPieceCornerRight = TexMan.CheckForTexture(cornersStylePath .. "/Piece_Corner_Right.png");
+		texPieceSideLeft = TexMan.CheckForTexture(sideStylePath .. "/Piece_Side_Left.png");
+		texPieceSideRight = TexMan.CheckForTexture(sideStylePath .. "/Piece_Side_Right.png");
 			
 		texGlowTop = TexMan.CheckForTexture(topStylePath .. "/Glow_Top.png");
 		texGlowBottom = TexMan.CheckForTexture(bottomStylePath .. "/Glow_Bottom.png");
 		texGlowCornerLeft = TexMan.CheckForTexture(cornersStylePath .. "/Glow_Corner_Left.png");
 		texGlowCornerRight = TexMan.CheckForTexture(cornersStylePath .. "/Glow_Corner_Right.png");
+		texGlowSideLeft = TexMan.CheckForTexture(sideStylePath .. "/Glow_Side_Left.png");
+		texGlowSideRight = TexMan.CheckForTexture(sideStylePath .. "/Glow_Side_Right.png");
 		
 		texGlassTop = TexMan.CheckForTexture(topStylePath .. "/Glass_Top.png");
 		texGlassBottom = TexMan.CheckForTexture(bottomStylePath .. "/Glass_Bottom.png");
@@ -1115,12 +1110,21 @@ class UV_HudVisorDraw : EventHandler
 			swaySourceName = src.sourceName;
 			CVar.GetCVar("uvisor_alt_sway_source_on").SetBool(true);
 		} else { // use default Mk III swaying (calculated in DoHelmetSwaying)
-			uiSwayOffX = UV_SmallUtils.InterpolateValue(OldSwayOffX, SwayOffX, FracTicGlobal);
-			uiSwayOffY = UV_SmallUtils.InterpolateValue(OldSwayOffY, SwayOffY, FracTicGlobal);
+			// Compensate for a resolution change in the menu
+			double uiSwayScaleX = scaleFactorWidthPlay > 0.0 ? scaleFactorWidth / scaleFactorWidthPlay : 1.0;
+			double uiSwayScaleY = scaleFactorHeightPlay > 0.0 ? scaleFactorHeight / scaleFactorHeightPlay : 1.0;
+			uiSwayOffX = UV_SmallUtils.InterpolateValue(OldSwayOffX, SwayOffX, FracTicGlobal) * uiSwayScaleX;
+			uiSwayOffY = UV_SmallUtils.InterpolateValue(OldSwayOffY, SwayOffY, FracTicGlobal) * uiSwayScaleY;
 			hudExpansionX = 0;
 			hudExpansionY = 0;
-			swayMarginX = scaledMaxSwayX;
-			swayMarginY = scaledMaxSwayY;
+			forwardOfsHelmet = 0;
+			if (helmetSwayEnabled || helmetShakeEnabled) {
+				swayMarginX = MaxSwayX * scaleFactorWidth;
+				swayMarginY = MaxSwayY * scaleFactorHeight;
+			} else {
+				swayMarginX = 0;
+				swayMarginY = 0;
+			}
 			swaySourceName = DEFAULT_SWAY_SOURCE_NAME;
 			CVar.GetCVar("uvisor_alt_sway_source_on").SetBool(false);
 		}
@@ -1133,9 +1137,46 @@ class UV_HudVisorDraw : EventHandler
 			uiSwayOffY_ArmorGrid = uiSwayOffY;
 		}
 	}
-	
+
+	// Smooth transition from current offset to 0 when entering Style submenu (and vice versa when leaving it)
+	ui void UpdateStyleOffsetPreview() {
+		Menu currentMenu = Menu.GetCurrentMenu();
+		bool menuOpen = currentMenu != null || consolestate;
+		if (styleOffsetPreviewInitialized && !menuOpen
+				&& !isPreviewActive && previewTransitionBlend <= 0.0) {
+			return;
+		}
+		bool needPreview = false;
+		if (Cvar.GetCvar("uvisor_preview_no_offsets", playerinf).GetBool()) {
+			if (currentMenu != null) {
+				OptionMenu optionMenu = OptionMenu(currentMenu);
+				if (optionMenu != null && optionMenu.mDesc != null
+						&& optionMenu.mDesc.mMenuName == 'UV_MENU_STYLE') {
+					needPreview = true;
+				}
+			}
+		}
+		double now = double(gametic) + FracTicGlobal;
+		if (needPreview != isPreviewActive) {
+			isPreviewActive = needPreview;
+			previewTransitionStartTicks = now;
+			previewTransitionStartBlend = previewTransitionBlend;
+		}
+		double targetBlend = isPreviewActive ? 1.0 : 0.0;
+		double progress = Clamp((now - previewTransitionStartTicks) / PREVIEW_TRANSITION_TICK, 0.0, 1.0);
+		previewTransitionBlend = previewTransitionStartBlend
+			+ (targetBlend - previewTransitionStartBlend) * progress;
+		double keep = 1.0 - previewTransitionBlend;
+		offsetTop = int(Cvar.GetCvar("uvisor_offset_top", playerinf).GetInt() * keep);
+		offsetBottom = int(Cvar.GetCvar("uvisor_offset_bottom", playerinf).GetInt() * keep);
+		offsetCornersX = int(Cvar.GetCvar("uvisor_offset_corners_x", playerinf).GetInt() * keep);
+		offsetCornersY = int(Cvar.GetCvar("uvisor_offset_corners_y", playerinf).GetInt() * keep);
+		offsetSides = int(Cvar.GetCvar("uvisor_offset_sides_glass", playerinf).GetInt() * keep);
+		styleOffsetPreviewInitialized = true;
+	}
+
 	ui void DrawStartupFade() {
-		TextureID texBlack = TexMan.CheckForTexture("graphics/startup_black.png");
+		TextureID texBlack = TexMan.CheckForTexture("graphics/uvisor/startup_black.png");
 		double alphaBlackInter;
 		if (level.time < STARTUP_BLACK_SOLID_TICKS) {
 			alphaBlackInter = 1.0;
@@ -1169,7 +1210,7 @@ class UV_HudVisorDraw : EventHandler
 		if (armorGridDamageAnimTicker > 0 && gridDamageFeedbackEnabled) {
 			// Calc alpha ratio for usual grid (may be a combo of two idle textures) and damage grid 
 			double usualGridAlphaInterpolated 
-				= alphaArmorGrid * UV_SmallUtils.InterpolateValue(prevUsualArmorGridAlpha, usualArmorGridAlpha, FracTicGlobal);
+				= UV_SmallUtils.InterpolateValue(prevUsualArmorGridAlpha, usualArmorGridAlpha, FracTicGlobal);
 			double damageGridAlphaInterpolated 
 				= alphaArmorGrid * UV_SmallUtils.InterpolateValue(prevDamageArmorGridAlpha, damageArmorGridAlpha, FracTicGlobal);
 			gridImage_1_AlphaInter *= usualGridAlphaInterpolated;
@@ -1188,29 +1229,44 @@ class UV_HudVisorDraw : EventHandler
 		}
 	}
 	
+	ui void DrawHelmetSidePair(UV_TextureTypes texType, TextureID leftTexture, TextureID rightTexture,
+			Color texColor, float alphaOverride = -1.0) {
+		DrawHelmetTextureCustom(texType, leftTexture, UV_HudVisorDraw.MIDDLE_LEFT, texColor,
+			offsetX: offsetSides, alphaOverride: alphaOverride);
+		DrawHelmetTextureCustom(texType, rightTexture, UV_HudVisorDraw.MIDDLE_RIGHT, texColor,
+			offsetX: offsetSides, alphaOverride: alphaOverride);
+	}
+
+	ui void DrawHelmetCornerPair(UV_TextureTypes texType, TextureID leftTexture, TextureID rightTexture,
+			Color texColor, float alphaOverride = -1.0) {
+		DrawHelmetTextureCustom(texType, leftTexture, UV_HudVisorDraw.BOTTOM_LEFT, texColor,
+			offsetX: offsetCornersX, offsetY: offsetCornersY,
+			optionalWidthScale: widthScaleCorners, alphaOverride: alphaOverride);
+		DrawHelmetTextureCustom(texType, rightTexture, UV_HudVisorDraw.BOTTOM_RIGHT, texColor,
+			offsetX: offsetCornersX, offsetY: offsetCornersY,
+			optionalWidthScale: widthScaleCorners, alphaOverride: alphaOverride);
+	}
+
+	ui void DrawTacticalMarkPair(UV_TextureTypes texType, TextureID leftTexture, TextureID rightTexture,
+			Color texColor, float alphaOverride = -1.0) {
+		float widthScaleMarks = scaleFactorHeight / scaleFactorWidth; // to prevent width scale of the marks in DrawHelmetTextureCustom()
+		DrawHelmetTextureCustom(texType, leftTexture, UV_HudVisorDraw.TOP_LEFT, texColor,
+			offsetX: -MaxSwayX, // no need to reposition lines when sway is enabled
+			offsetY: -offsetTacticalMarks - MaxSwayY, // minus cause moving downwards from top
+			optionalWidthScale: widthScaleMarks, alphaOverride: alphaOverride);
+		DrawHelmetTextureCustom(texType, rightTexture, UV_HudVisorDraw.TOP_RIGHT, texColor,
+			offsetX: -MaxSwayX, offsetY: -offsetTacticalMarks - MaxSwayY,
+			optionalWidthScale: widthScaleMarks, alphaOverride: alphaOverride);
+	}
+
 	ui void DrawGlass() {
 		Color texColor = BlendColorWithEnvironmentAndPowerups(colorGlass, UV_HudVisorDraw.GLASS);
 		double texAlpha = alphaGlass;
 		double texAlphaBottom = overrideAlphaBottom ? alphaGlassBottom : alphaGlass;
-		if (separateTogglesFlags & UV_ShowGlassSides && styleSideGlass != 0) {
-			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.GLASS,
-				texGlassSideLeft,
-				UV_HudVisorDraw.MIDDLE_LEFT,
-				texColor,
-				offsetX: offsetSidesGlass,
-				alphaOverride: texAlpha
-			);
-			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.GLASS,
-				texGlassSideRight,
-				UV_HudVisorDraw.MIDDLE_RIGHT,
-				texColor,
-				offsetX: offsetSidesGlass,
-				alphaOverride: texAlpha
-			);
+		if (separateTogglesFlags & UV_ShowGlassSides && styleSides != "none") {
+			DrawHelmetSidePair(UV_HudVisorDraw.GLASS, texGlassSideLeft, texGlassSideRight, texColor, texAlpha);
 		}
-		if (separateTogglesFlags & UV_ShowGlassTop && styleTop != 0) {
+		if (separateTogglesFlags & UV_ShowGlassTop && styleTop != "none") {
 			DrawHelmetTextureCustom(
 				UV_HudVisorDraw.GLASS,
 				texGlassTop,
@@ -1220,7 +1276,7 @@ class UV_HudVisorDraw : EventHandler
 				alphaOverride: texAlpha
 			);
 		}
-		if (separateTogglesFlags & UV_ShowGlassBottom && styleBottom != 0) {
+		if (separateTogglesFlags & UV_ShowGlassBottom && styleBottom != "none") {
 			DrawHelmetTextureCustom(
 				UV_HudVisorDraw.GLASS,
 				texGlassBottom,
@@ -1231,79 +1287,45 @@ class UV_HudVisorDraw : EventHandler
 				alphaOverride: texAlphaBottom
 			);
 		}
-		bool showGlassCornersFinal = separateTogglesFlags & UV_ShowGlassCorners && styleCorners != 0
+		bool showGlassCornersFinal = separateTogglesFlags & UV_ShowGlassCorners && styleCorners != "none"
 			&& !(autoHideCornersMode == 2 && autoHideCornersScreenSize == screenSize);
 		if (showGlassCornersFinal) {
-			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.GLASS,
-				texGlassCornerLeft, 
-				UV_HudVisorDraw.BOTTOM_LEFT,
-				texColor,
-				offsetX: offsetCornersX,
-				offsetY: offsetCornersY,
-				optionalWidthScale: widthScaleCorners,
-				alphaOverride: texAlpha
-			);
-			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.GLASS,
-				texGlassCornerRight, 
-				UV_HudVisorDraw.BOTTOM_RIGHT,
-				texColor,
-				offsetX: offsetCornersX,
-				offsetY: offsetCornersY,
-				optionalWidthScale: widthScaleCorners,
-				alphaOverride: texAlpha
-			);
+			DrawHelmetCornerPair(UV_HudVisorDraw.GLASS, texGlassCornerLeft, texGlassCornerRight, texColor, texAlpha);
 		}
 	}
 	
 	ui void DrawGlow() {
 		Color texColor = BlendColorWithEnvironmentAndPowerups(colorGlow, UV_HudVisorDraw.GLOW);
 		double texAlpha = alphaGlow;
-		if (pulseActive) {
-			targetPulseAlpha = alphaGlow * (sin(pulseTime) * 0.5 + 0.5);
-			texAlpha = UV_SmallUtils.InterpolateValue(prevPulseAlpha, targetPulseAlpha, FracTicGlobal);
-			prevPulseAlpha = texAlpha;
-		}
+        if (pulseActive) {
+            if (prevGametic != gametic) {
+                prevPulseAlpha = targetPulseAlpha;
+            }
+            targetPulseAlpha = alphaGlow * (sin(pulseTime) * 0.5 + 0.5);
+            texAlpha = UV_SmallUtils.InterpolateValue(prevPulseAlpha, targetPulseAlpha, FracTicGlobal);
+        }
 		double texAlphaBottom;
 		if (overrideAlphaBottom) {
 			texAlphaBottom = alphaGlowBottom;
-			if (pulseActive) {
- 				targetPulseAlphaBottom = alphaGlowBottom * (sin(pulseTime) * 0.5 + 0.5);
-				texAlphaBottom = UV_SmallUtils.InterpolateValue(prevPulseAlphaBottom, targetPulseAlphaBottom, FracTicGlobal);
-				prevPulseAlphaBottom = texAlphaBottom;
-			}
+            if (pulseActive) {
+                if (prevGametic != gametic) {
+                    prevPulseAlphaBottom = targetPulseAlphaBottom;
+                }
+                targetPulseAlphaBottom = alphaGlowBottom * (sin(pulseTime) * 0.5 + 0.5);
+                texAlphaBottom = UV_SmallUtils.InterpolateValue(prevPulseAlphaBottom, targetPulseAlphaBottom, FracTicGlobal);
+            }
 		} else {
 			texAlphaBottom = texAlpha;
 		}
 		if (showTacticalMarks) {
-			int w, h;
-			[w, h] = TexMan.getSize(texPartTacticalMarkLeft);
-			float widthScaleMarks = scaleFactorHeight / scaleFactorWidth; // to prevent width scale of the marks in DrawHelmetTextureCustom()
 			if (showGlow) {
-				DrawHelmetTextureCustom(
-					UV_HudVisorDraw.GLOW,
-					texGlowTacticalMarkLeft,
-					UV_HudVisorDraw.TOP_LEFT,
-					texColor,
-					offsetX: -MaxSwayX,
-					offsetY: -offsetTacticalMarks - MaxSwayY,
-					optionalWidthScale: widthScaleMarks,
-					alphaOverride: texAlpha
-				);
-				DrawHelmetTextureCustom(
-					UV_HudVisorDraw.GLOW,
-					texGlowTacticalMarkRight,
-					UV_HudVisorDraw.TOP_RIGHT,
-					texColor,
-					offsetX: -MaxSwayX,
-					offsetY: -offsetTacticalMarks - MaxSwayY,
-					optionalWidthScale: widthScaleMarks,
-					alphaOverride: texAlpha
-				);
+				DrawTacticalMarkPair(UV_HudVisorDraw.GLOW, texGlowTacticalMarkLeft, texGlowTacticalMarkRight, texColor, texAlpha);
 			}
 		}
-		if (separateTogglesFlags & UV_ShowGlowTop && styleTop != 9 && styleTop != 0) { // if not Plain_Glass or None
+		if (separateTogglesFlags & UV_ShowGlowSides && styleSides != "plain_glass" && styleSides != "none") {
+			DrawHelmetSidePair(UV_HudVisorDraw.GLOW, texGlowSideLeft, texGlowSideRight, texColor, texAlpha);
+		}
+		if (separateTogglesFlags & UV_ShowGlowTop && styleTop != "plain_glass" && styleTop != "none") {
 			DrawHelmetTextureCustom(
 				UV_HudVisorDraw.GLOW,
 				texGlowTop, 
@@ -1313,7 +1335,7 @@ class UV_HudVisorDraw : EventHandler
 				alphaOverride: texAlpha
 			);
 		}
-		if (separateTogglesFlags & UV_ShowGlowBottom && styleBottom != 7  && styleBottom != 0) { // if not Plain_Glass or None
+		if (separateTogglesFlags & UV_ShowGlowBottom && styleBottom != "plain_glass" && styleBottom != "none") {
 			DrawHelmetTextureCustom(
 				UV_HudVisorDraw.GLOW,
 				texGlowBottom, 
@@ -1324,100 +1346,54 @@ class UV_HudVisorDraw : EventHandler
 				alphaOverride: texAlphaBottom
 			);
 		}
-		bool showGlowCornersFinal = (separateTogglesFlags & UV_ShowGlowCorners) && styleCorners != 0
+		bool showGlowCornersFinal = (separateTogglesFlags & UV_ShowGlowCorners) && styleCorners != "none"
 			&& !(autoHideCornersMode > 0 && autoHideCornersScreenSize == screenSize);
 		if (showGlowCornersFinal) {
-			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.GLOW,
-				texGlowCornerLeft, 
-				UV_HudVisorDraw.BOTTOM_LEFT,
-				texColor,
-				offsetX: offsetCornersX,
-				offsetY: offsetCornersY,
-				optionalWidthScale: widthScaleCorners,
-				alphaOverride: texAlpha
-			);
-			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.GLOW,
-				texGlowCornerRight, 
-				UV_HudVisorDraw.BOTTOM_RIGHT,
-				texColor,
-				offsetX: offsetCornersX,
-				offsetY: offsetCornersY,
-				optionalWidthScale: widthScaleCorners,
-				alphaOverride: texAlpha
-			);
+			DrawHelmetCornerPair(UV_HudVisorDraw.GLOW, texGlowCornerLeft, texGlowCornerRight, texColor, texAlpha);
 		}
 	}
 	
 	ui void DrawPieces() {
-		Color texColorTop = BlendColorWithEnvironmentAndPowerups(colorPartTop, UV_HudVisorDraw.PART_TOP);
+		Color texColorTop = BlendColorWithEnvironmentAndPowerups(colorPieceTop, UV_HudVisorDraw.PIECE_TOP);
 		if (showTacticalMarks) {
-			int w, h;
-			[w, h] = TexMan.getSize(texPartTacticalMarkLeft);
-			float widthScaleMarks = scaleFactorHeight / scaleFactorWidth; // to prevent width scale of the marks in DrawHelmetTextureCustom()
 			if (showPieces) {
-				DrawHelmetTextureCustom(
-					UV_HudVisorDraw.GLASS,
-					texPartTacticalMarkLeft,
-					UV_HudVisorDraw.TOP_LEFT,
-					texColorTop,
-					offsetX: -MaxSwayX, // no need to reposition lines when sway is enabled
-					offsetY: -offsetTacticalMarks - MaxSwayY, // minus cause moving downwards from top
-					optionalWidthScale: widthScaleMarks
-				);
-				DrawHelmetTextureCustom(
-					UV_HudVisorDraw.GLASS,
-					texPartTacticalMarkRight,
-					UV_HudVisorDraw.TOP_RIGHT,
-					texColorTop,
-					offsetX: -MaxSwayX,
-					offsetY: -offsetTacticalMarks - MaxSwayY,
-					optionalWidthScale: widthScaleMarks
-				);
+				DrawTacticalMarkPair(UV_HudVisorDraw.GLASS, texTacticalMarkLeft, texTacticalMarkRight, texColorTop);
 			}
 		}
-		if (separateTogglesFlags & UV_ShowPartTop && styleTop != 9 && styleTop != 0) { // if not Plain_Glass or None
+		if (separateTogglesFlags & UV_ShowPieceSides && styleSides != "plain_glass" && styleSides != "none") {
+			Color texColorSides = syncPieceColors
+                        				? texColorTop
+                        				: BlendColorWithEnvironmentAndPowerups(colorPieceSides, UV_HudVisorDraw.PIECE_SIDE);
+			DrawHelmetSidePair(UV_HudVisorDraw.PIECE_TOP, texPieceSideLeft, texPieceSideRight, texColorSides);
+		}
+		if (separateTogglesFlags & UV_ShowPieceTop && styleTop != "plain_glass" && styleTop != "none") {
 			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.PART_TOP,
-				texPartTop, 
+				UV_HudVisorDraw.PIECE_TOP,
+				texPieceTop, 
 				UV_HudVisorDraw.TOP_MIDDLE,
 				texColorTop,
 				offsetY: offsetTop
 			);
 		}
-		if (separateTogglesFlags & UV_ShowPartBottom && styleBottom != 7 && styleBottom != 0) { // if not Plain_Glass or None
-			Color texColorBottom = BlendColorWithEnvironmentAndPowerups(colorPartBottom, UV_HudVisorDraw.PART_BOTTOM);
+		if (separateTogglesFlags & UV_ShowPieceBottom && styleBottom != "plain_glass" && styleBottom != "none") {
+			Color texColorBottom = syncPieceColors
+            				? texColorTop
+            				: BlendColorWithEnvironmentAndPowerups(colorPieceBottom, UV_HudVisorDraw.PIECE_BOTTOM);
 			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.PART_BOTTOM,
-				texPartBottom, 
+				UV_HudVisorDraw.PIECE_BOTTOM,
+				texPieceBottom, 
 				UV_HudVisorDraw.BOTTOM_MIDDLE,
 				texColorBottom,
 				offsetY: offsetBottom,
 				optionalWidthScale: widthScaleBottom,
-				alphaOverride: overrideAlphaBottom ? alphaPartBottom : alphaParts
+				alphaOverride: overrideAlphaBottom ? alphaPieceBottom : alphaPieces
 			);
 		}
-		if (separateTogglesFlags & UV_ShowPartCorners && styleCorners != 0) {
-			Color texColorCorners = BlendColorWithEnvironmentAndPowerups(colorPartCorners, UV_HudVisorDraw.PART_CORNER);
-			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.PART_CORNER,
-				texPartCornerLeft, 
-				UV_HudVisorDraw.BOTTOM_LEFT,
-				texColorCorners,
-				offsetX: offsetCornersX,
-				offsetY: offsetCornersY,
-				optionalWidthScale: widthScaleCorners
-			);
-			DrawHelmetTextureCustom(
-				UV_HudVisorDraw.PART_CORNER,
-				texPartCornerRight, 
-				UV_HudVisorDraw.BOTTOM_RIGHT,
-				texColorCorners,
-				offsetX: offsetCornersX,
-				offsetY: offsetCornersY,
-				optionalWidthScale: widthScaleCorners
-			);
+		if (separateTogglesFlags & UV_ShowPieceCorners && styleCorners != "none") {
+			Color texColorCorners = syncPieceColors
+            				? texColorTop
+            				: BlendColorWithEnvironmentAndPowerups(colorPieceCorners, UV_HudVisorDraw.PIECE_CORNER);
+			DrawHelmetCornerPair(UV_HudVisorDraw.PIECE_CORNER, texPieceCornerLeft, texPieceCornerRight, texColorCorners);
 		}
 	}
 	
@@ -1426,7 +1402,7 @@ class UV_HudVisorDraw : EventHandler
 
 		// adjust size and offsets to draw texture a bit outside of screen edges 
 		// so that more cracks "start" from visor edges for a bit more realism and to compensate the random rotation
-		double sizeMult = styleTop == 5 ? 0.95 : 1.1; // smaller size and coords for Space Marine helmet
+		double sizeMult = styleTop == "space_marine" ? 0.95 : 1.1;
 		double offsetX = Screen.GetWidth() * (1 - sizeMult) / 2;
 		double offsetY = Screen.GetHeight() * (1 - sizeMult) / 2;
 		if (cracksFadeTicker > 0) {
@@ -1473,7 +1449,7 @@ class UV_HudVisorDraw : EventHandler
 	ui void DrawBloodTextures() {		
 		for (int i = 0; i < bloodMaxCount; i++) {
 			UV_BloodSplash bs = currentBloodSplashes[i];
-			if (bs == null || bs.fadeOutTicker < 1) continue;
+			if (bs == null || bs.fadeOutTicker <= 0) continue;
 			double texAlpha = UV_SmallUtils.InterpolateValue(bs.prevAlpha, bs.alpha, FracTicGlobal);
 			texAlpha *= alphaBlood;
 			int texRenderStyle = Style_Translucent;
@@ -1506,7 +1482,7 @@ class UV_HudVisorDraw : EventHandler
     }
 	
 	ui void DrawHelmetTextureCustom(
-				UV_TextureTypes texType, // part, glow, glass - affects color, alpha, render style
+				UV_TextureTypes texType, // piece, glow, glass - affects color, alpha, render style
 				TextureID texture, 
 				ScreenAnchors anchor,
 				Color texColor,
@@ -1521,8 +1497,7 @@ class UV_HudVisorDraw : EventHandler
 		double texWidth = ceil(origWidth * scaleFactorWidth); // without ceil it could be 1559.9996 instead of 1600 which will not pass next check
 		texWidth *= optionalWidthScale;
 		double diffSwayTex = Screen.GetWidth() + swayMarginX * 2 - texWidth;
-		if ((helmetSwayEnabled || helmetShakeEnabled)
-				&& diffSwayTex <= swayMarginX * 2 // if scaled texture width equals screenwidth or is a bit bigger (but not bigger than swayMarginX * 2)
+		if (diffSwayTex <= swayMarginX * 2 // if scaled texture width equals screenwidth or is a bit bigger (but not bigger than swayMarginX * 2)
 				&& diffSwayTex > 0 // and if not already big enough
 				&& (anchor == UV_HudVisorDraw.TOP_MIDDLE || anchor == UV_HudVisorDraw.BOTTOM_MIDDLE)) {
 			texWidth += diffSwayTex; // increase its width to get extra space for swaying
@@ -1530,8 +1505,7 @@ class UV_HudVisorDraw : EventHandler
 		double texHeight = ceil(origHeight * scaleFactorHeight);
 		texHeight *= optionalHeightScale;
 		diffSwayTex = Screen.GetHeight() + swayMarginY * 2 - texHeight;
-		if ((helmetSwayEnabled || helmetShakeEnabled) 
-				&& diffSwayTex <= swayMarginY * 2
+		if (diffSwayTex <= swayMarginY * 2
 				&& diffSwayTex > 0
 				&& (anchor == UV_HudVisorDraw.MIDDLE_LEFT || anchor == UV_HudVisorDraw.MIDDLE_RIGHT)) {
 			texHeight += swayMarginY * 2;
@@ -1544,15 +1518,18 @@ class UV_HudVisorDraw : EventHandler
 		int texRenderStyle = STYLE_Translucent; // Default style to use alpha level
 		float texAlpha = 1.0;
 		switch (texType) {
-			case PART_TOP: // Separate parts with separate colors
-				texAlpha = alphaParts;
+			case PIECE_TOP: // Separate pieces with separate colors
+				texAlpha = alphaPieces;
 				break;
-			case PART_BOTTOM:
-				texAlpha = alphaPartBottom;
+			case PIECE_BOTTOM:
+				texAlpha = alphaPieceBottom;
 				break;
-			case PART_CORNER:
-				texAlpha = alphaParts;
+			case PIECE_CORNER:
+				texAlpha = alphaPieces;
 				break;
+            case PIECE_SIDE:
+                texAlpha = alphaPieces;
+                break;
 			case GLOW:
 				texAlpha = alphaGlow;
 				if (!translucentGlowStyle) 
@@ -1620,72 +1597,36 @@ class UV_HudVisorDraw : EventHandler
 		double x = 0, y = 0;
 		switch (anchor) {
 			case TOP_LEFT:
-				x = 0 - offsetX;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					x -= swayMarginX;
-				}
-				y = 0 - offsetY;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					y -= swayMarginY;
-				}
+				x = 0 - offsetX - swayMarginX;
+				y = 0 - offsetY - swayMarginY;
 				break;
 			case TOP_MIDDLE:
 				x = Screen.GetWidth() / 2.0 - texWidth / 2.0;
-				y = 0 - offsetY;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					y -= swayMarginY;
-				}
+				y = 0 - offsetY - swayMarginY;
 				break;
 			case TOP_RIGHT:
-				x = Screen.GetWidth() - texWidth + offsetX;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					x += swayMarginX;
-				}
-				y = 0 - offsetY;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					y -= swayMarginY;
-				}
+				x = Screen.GetWidth() - texWidth + offsetX + swayMarginX;
+				y = 0 - offsetY - swayMarginY;
 				break;
 			case MIDDLE_LEFT:
-				x = 0 - offsetX;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					x -= swayMarginX;
-				}
+				x = 0 - offsetX - swayMarginX;
 				y = Screen.GetHeight() / 2.0 - texHeight / 2.0;
 				break;
 			case MIDDLE_RIGHT:
-				x = Screen.GetWidth() - texWidth + offsetX;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					x += swayMarginX;
-				}
+				x = Screen.GetWidth() - texWidth + offsetX + swayMarginX;
 				y = Screen.GetHeight() / 2.0 - texHeight / 2.0;
 				break;
 			case BOTTOM_LEFT:
-				x = 0 - offsetX;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					x -= swayMarginX;
-				}
-				y = Screen.GetHeight() - texHeight + offsetY;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					y += swayMarginY;
-				}
+				x = 0 - offsetX - swayMarginX;
+				y = Screen.GetHeight() - texHeight + offsetY + swayMarginY;
 				break;
 			case BOTTOM_MIDDLE:
 				x = Screen.GetWidth() / 2.0 - texWidth / 2.0;
-				y = Screen.GetHeight() - texHeight + offsetY;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					y += swayMarginY;
-				}
+				y = Screen.GetHeight() - texHeight + offsetY + swayMarginY;
 				break;
 			case BOTTOM_RIGHT:
-				x = Screen.GetWidth() - texWidth + offsetX;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					x += swayMarginX;
-				}
-				y = Screen.GetHeight() - texHeight + offsetY;
-				if (helmetSwayEnabled || helmetShakeEnabled) {
-					y += swayMarginY;
-				}
+				x = Screen.GetWidth() - texWidth + offsetX + swayMarginX;
+				y = Screen.GetHeight() - texHeight + offsetY + swayMarginY;
 				break;
 		}
 		return x, y;
@@ -1747,9 +1688,9 @@ class UV_HudVisorDraw : EventHandler
 	}
 	
 	ui bool ShouldUseStencilStyle(UV_TextureTypes texType = -1) {
-		return (isVanillaInvulernabilityOn && powerupColorsMode == 0)
+		return (isPowerupInverseMapOn && powerupColorsMode == 0)
 			|| 
-			(NV_PackInverseMapOn 
+			(isNV_PackInverseMapOn 
 				&& !isLastPowerupColomapped 
 				&& (texType == -1 || texType == UV_HudVisorDraw.ARMOR_GRID || texType == UV_HudVisorDraw.SCREEN_WIPER) // grid, blood, wiper
 			);
@@ -1857,16 +1798,16 @@ class UV_HudVisorDraw : EventHandler
 		if (texType == UV_HudVisorDraw.GLOW && !applyColormapToGlow) {
 			return originalColor;
 		}
-		int grayscale = UV_SmallUtils.CalculateGrayscaleAmount(originalColor);
-		int r = Clamp(int(grayscale * colormapMultRGB.X + colormapAddRGB.X), 0, 255);
-		int g = Clamp(int(grayscale * colormapMultRGB.Y + colormapAddRGB.Y), 0, 255);
-		int b = Clamp(int(grayscale * colormapMultRGB.Z + colormapAddRGB.Z), 0, 255);
+		double intensity = (originalColor.r * 77.0 + originalColor.g * 143.0 + originalColor.b * 37.0) / 256.0; // UZD palette.cpp
+		int r = Clamp(int(intensity * colormapMultRGB.X + colormapAddRGB.X), 0, 255);
+		int g = Clamp(int(intensity * colormapMultRGB.Y + colormapAddRGB.Y), 0, 255);
+		int b = Clamp(int(intensity * colormapMultRGB.Z + colormapAddRGB.Z), 0, 255);
 		Color newColor = Color(255, r, g, b);
-		// Simulate light reflection for helmet parts except armor grid and wiper (we don't get to this line with glow)
-		if (blendColormap && texType > -1
+		// Simulate light reflection for helmet parts except armor grid and wiper (and glow, but we don't get to this line with it)
+		if (lessColormapOnHelmetParts && texType > -1
 				&& texType != UV_HudVisorDraw.ARMOR_GRID
 				&& texType != UV_HudVisorDraw.SCREEN_WIPER) {
-			newColor = UV_SmallUtils.BlendColors(originalColor, newColor, 0.2);
+			newColor = UV_SmallUtils.BlendColors(originalColor, newColor, 0.15);
 		}
 		return newColor;
 	}
@@ -1948,6 +1889,12 @@ class UV_HudVisorDraw : EventHandler
         if (e.name == "UV_SavegameLoaded") {
 			InitUIVars(); // called only in menu/console or on level start otherwise
 			needsTextureWarmUp = true;
+            // Preview transition timestamps are session-relative and aren't valid after a savegame load
+            previewTransitionBlend = 0.0;
+            previewTransitionStartTicks = 0.0;
+            previewTransitionStartBlend = 0.0;
+            isPreviewActive = false;
+            styleOffsetPreviewInitialized = false;
         }
     }
 	
@@ -1966,8 +1913,12 @@ class UV_HudVisorDraw : EventHandler
         PB_HelmetAnimClass = 'DoingHelmetAnim';
         PB_SpeedPowerupClass = 'PB_PowerSpeed';
         PB_QuadDamagePowerupClass = 'PB_PowerDoomDamage';
+		D_DeluxeTimeFreezeIronFeet = 'TimeFreezeIronFeet';
+		bulletTimeWorldSlow = 1;
+		bulletTimeMovementSlow = 1;
+		bulletTimeSoundSlow = 1;
 	}
-	
+
 	override void WorldTick() {
 		playerinf = players[consoleplayer];
 		if (!playerinf.mo)
@@ -1985,11 +1936,6 @@ class UV_HudVisorDraw : EventHandler
 			globals = UV_HudVisorStaticGlobals.Get();
 			pData = globals.pData;
 		}
-		if (!ammoReaderFactory) {
-            ammoReaderFactory = new("UV_AmmoReaderFactory");
-            ammoReaderFactory.readerClassName = "UV_AmmoReader";
-        }
-		
 		if (initialPlayInitDone) { // prevent double call on first tick where we have to call it after InitPlayVars()
 			UpdateLightState(playerinf.mo.pos, playerinf.mo.Angle, playerinf.mo.Pitch);
 		}
@@ -2003,7 +1949,11 @@ class UV_HudVisorDraw : EventHandler
 			prevCombinedFullColorScale = combinedFullColorScale;
 			initialPlayInitDone = true;
 		}
-		
+
+		UpdatePlayScreenScales();
+
+		UpdateBulletTimeState();
+
 		CheckPowersAndVehicles();
 		
 		if (doingHelmetEquipAnim) {
@@ -2011,7 +1961,7 @@ class UV_HudVisorDraw : EventHandler
 		}
 		
 		if ((mainGameplayFlagsPlay & UV_StartupAnimEnabled) && startupVolume > 0 && level.time == STARTUP_BLACK_SOLID_TICKS - STARTUP_SOUND_TICKS_BEFORE_FADE_IN) {
-			S_StartSound("uvisor_startup", CHAN_AUTO, volume: startupVolume);
+			S_StartSound("uvisor_startup", CHAN_AUTO, volume: startupVolume, pitch: GetBulletTimeSoundPitchStart());
 		}
 		
 		UpdateColormappedPowerupState();
@@ -2064,7 +2014,7 @@ class UV_HudVisorDraw : EventHandler
 				InitGridDamageAnim();
 			}
 		}
-		if (armorGridDamageAnimTicker > 0) {
+		if (armorGridDamageAnimTicker > 0 || armorGridHeavyDamageTicker > 0) {
 			UpdateGridDamageAnimData();
 		}
 		UpdateGridIdleAnimData();
@@ -2081,6 +2031,7 @@ class UV_HudVisorDraw : EventHandler
 		
 		previousHealth = storedHealthInsideVehicle > -1 ? storedHealthInsideVehicle : playerinf.health;
 		previousArmor = totalArmor;
+		armorBeforeDamage = totalArmor;
 		if (!inVehicle && !wasInVehicle) {
 			alreadyStoredDataInVehicle = false;
 			storedHealthInsideVehicle = -1;
@@ -2094,10 +2045,15 @@ class UV_HudVisorDraw : EventHandler
 		prevBreathSoundChannel = breathSoundChannel;
 		prevBreathVolume = breathVolume;
 		prevBreathVoice = breathVoice;
+		prevBulletTimeSoundPitch = GetBulletTimeSoundPitchStart();
+
+		OldSwayOffX = SwayOffX;
+		OldSwayOffY = SwayOffY;
 		
-		if (helmetShakeEnabled) {
+		if (helmetShakeEnabled && ShakeIntensity > 0.01) {
 			DoHelmetShaking();
 		} else {
+			shakeSlowAccumulator = 0;
 			ShakeIntensity = 0;
 			ShakeOffsetX = 0;
 			ShakeOffsetY = 0;
@@ -2108,19 +2064,32 @@ class UV_HudVisorDraw : EventHandler
 		} else {
 			SwayOffX = 0;
 			SwayOffY = 0;
-			OldSwayOffX = 0;
-			OldSwayOffY = 0;
+			mJumpOffset = 0;
+			mFallingOffset = 0;
+			mLandingOffset = 0;
+			wasDoubleJumpDetected = false;
+			PrevAngle = playerinf.mo.angle;
+			PrevPitch = playerinf.mo.pitch;
+			PrevVelZ = playerinf.mo.vel.z;
+			PrevCrouchFactor = playerinf.crouchfactor;
+			wasGrounded = playerinf.mo.pos.Z <= playerinf.mo.floorZ + 0.001;
+			slowBobTimer = 0;
+			lastBobTime = level.time / 35.0;
 		}
+
+        // UI doesn't care about sway/shake ratio and should just use total values
+        SwayOffX = SwayOffX + ShakeOffsetX;
+        SwayOffY = SwayOffY + ShakeOffsetY;
 		
 		if (pData.cracksLevel > pData.prevCracksLevel && (mainGameplayFlagsPlay & UV_ShowGlassCracks)
 				&& cracksVolume > 0 && initalCracksUpdateDone && (prevCracksBasis == cracksBasis)) {
 			if (pData.cracksLevel == 5) {
 				if (! (cracksBasis == 1 && !hideGlassIfEmptyArmorPlayContext) ) {
-					S_StartSound("uvisor_glass_2", CHAN_AUTO, volume: cracksVolume);
+					S_StartSound("uvisor_glass_2", CHAN_AUTO, volume: cracksVolume, pitch: GetBulletTimeSoundPitchStart());
 				}
 			} else {
 				string glassSoundName = "uvisor_glass_1_" .. random[UV_VeryRandomIdentifierrr](1, 3);
-				S_StartSound(glassSoundName, CHAN_AUTO, volume: cracksVolume);
+				S_StartSound(glassSoundName, CHAN_AUTO, volume: cracksVolume, pitch: GetBulletTimeSoundPitchStart());
 			}			
 		}
 		prevCracksBasis = cracksBasis;
@@ -2131,10 +2100,23 @@ class UV_HudVisorDraw : EventHandler
 		wasArmorGridShown = isArmorGridShownVar;
 		
 		if (pulseActive) {
-			pulseTime += pulseSpeed * 2; // Needed for color calculation when drawing texture, bigger value for faster pulse
+			pulseTime += pulseSpeed * 2 * GetBulletTimeVisualFraction(); // Needed for color calculation when drawing texture, bigger value for faster pulse
 		}
 		
 		CheckAmmo();
+	}
+
+	// Refresh scale here so resolution changes apply even without opening a menu
+	void UpdatePlayScreenScales() {
+		scaleFactorWidthPlay = double(Screen.GetWidth()) / BASE_SCREEN_WIDTH;
+		scaleFactorHeightPlay = double(Screen.GetHeight()) / BASE_SCREEN_HEIGHT;
+		if (helmetSwayEnabled || helmetShakeEnabled) {
+			scaledMaxSwayX = MaxSwayX * scaleFactorWidthPlay;
+			scaledMaxSwayY = MaxSwayY * scaleFactorHeightPlay;
+		} else {
+			scaledMaxSwayX = 0;
+			scaledMaxSwayY = 0;
+		}
 	}
 	
 	void InitPlayVars() {
@@ -2156,17 +2138,11 @@ class UV_HudVisorDraw : EventHandler
 		JumpSwayIntensity = Cvar.GetCVar("uvisor_jump_sway_intensity", playerinf).GetFloat();
 		helmetShakeEnabled = Cvar.GetCvar("uvisor_shaking", playerinf).GetBool();
 		ShakeSensitivity = Cvar.GetCVar("uvisor_shaking_sensitivity", playerinf).GetFloat();
-		scaleFactorWidthPlay = double(Screen.GetWidth()) / BASE_SCREEN_WIDTH;
-		scaleFactorHeightPlay = double(Screen.GetHeight()) / BASE_SCREEN_HEIGHT;
-		if (helmetSwayEnabled || helmetShakeEnabled) {
-			scaledMaxSwayX = MaxSwayX * scaleFactorWidthPlay;
-			scaledMaxSwayY = MaxSwayY * scaleFactorHeightPlay;
-		} else {
+		if (!helmetSwayEnabled && !helmetShakeEnabled) {
 			MaxSwayX = 0;
 			MaxSwayY = 0;
-			scaledMaxSwayX = 0;
-			scaledMaxSwayY = 0;
 		}
+		UpdatePlayScreenScales();
 		
 		cracksBasis = Cvar.GetCvar("uvisor_cracks_basis", playerinf).GetInt();
 		cracksHP_Offset = Cvar.GetCvar("uvisor_cracks_health_offset", playerinf).GetInt();
@@ -2181,10 +2157,33 @@ class UV_HudVisorDraw : EventHandler
 		bloodVanishes = Cvar.GetCvar("uvisor_blood_vanishes", playerinf).GetBool();
 		bloodSize = Cvar.GetCVar("uvisor_blood_size", playerinf).GetFloat();
 		bloodRandomColors = Cvar.GetCvar("uvisor_blood_family_friendly_colors", playerinf).GetBool();
-		bloodMaxCount = min(Cvar.GetCVar("uvisor_blood_max_count", playerinf).GetInt(), BLOOD_MAX_SPLASHES);
+		bloodMaxCount = clamp(Cvar.GetCVar("uvisor_blood_max_count", playerinf).GetInt(), 0, BLOOD_MAX_SPLASHES);
+		// Drop splashes outside the new limit and keep the cursor in range
+		for (int i = bloodMaxCount; i < BLOOD_MAX_SPLASHES; i++) {
+			currentBloodSplashes[i] = null;
+		}
+		if (newBloodSplashNumber < 0 || newBloodSplashNumber >= bloodMaxCount) {
+			newBloodSplashNumber = 0;
+		}
 		bloodDetectionMode = Cvar.GetCVar("uvisor_blood_detection_mode", playerinf).GetInt();
 		bloodDefaultSaturationShiftCvar = Cvar.GetCVar("uvisor_blood_default_saturation_shift", playerinf).GetInt();
 		screenWiperMode = Cvar.GetCvar("uvisor_screen_wiper_mode", playerinf).GetInt();
+		// Start the screen wiper when blood lifetime cvar is set lower than shortest lifetime of a splash
+		if (screenWiperMode == 1 && timedAutoWiperWasActive && bloodLifetime < timedAutoWiperLifetime) {
+			bool hasActiveSplash = false;
+			for (int i = 0; i < bloodMaxCount; i++) {
+				if (currentBloodSplashes[i] != null && currentBloodSplashes[i].fadeOutTicker > 0) {
+					hasActiveSplash = true;
+					break;
+				}
+			}
+			if (hasActiveSplash && !isGlassDestroyed && screenWiperAnimTicker <= 0) {
+				StartScreenWiper();
+			} else {
+				timedAutoWiperTics = 0;
+				timedAutoWiperWasActive = false;
+			}
+		}
 		paramsForIsVisible.Fov = Cvar.GetCvar("fov", playerinf).GetFloat() + 40; // increased to consider enemies near screen edges
 		paramsForIsVisible.maxDist = bloodMaxInitDistance + playerinf.mo.Radius;
 		paramsForIsVisible.minDist = 1;
@@ -2197,6 +2196,7 @@ class UV_HudVisorDraw : EventHandler
 		warningSoundChannel = Cvar.GetCvar("uvisor_warning_sound_channel", playerinf).GetInt();
 		cracksVolume = Cvar.GetCVar("uvisor_cracks_sounds_volume", playerinf).GetFloat();
 		hitVolume = Cvar.GetCVar("uvisor_hit_sounds_volume", playerinf).GetFloat();
+		gridPowerUpVolume = Cvar.GetCVar("uvisor_grid_power_up_volume", playerinf).GetFloat();
 		armorDepletedVolume = Cvar.GetCVar("uvisor_depleted_sound_volume", playerinf).GetFloat();
 		breathDisableIfNoGlass = Cvar.GetCvar("uvisor_breath_disable_if_no_glass", playerinf).GetBool();
 		breathVolume = Cvar.GetCvar("uvisor_breath_volume", playerinf).GetFloat();
@@ -2218,22 +2218,21 @@ class UV_HudVisorDraw : EventHandler
 		powerupColorsMode = Cvar.GetCvar("uvisor_powerup_colors_mode", playerinf).GetInt();
 		
 		int texRes = Cvar.GetCvar("uvisor_tex_res", playerinf).GetInt();
-		String texResPath;
-		if (texRes == 0) {
-			texResPath = "High_Res";
-		} else if (texRes == 1) {
-			texResPath = "Med_Res";
-		} else {
-			texResPath = "Low_Res";
-		}
-		String helmetGraphicsPath = "graphics/" .. texResPath .. "/Helmets/";
-		CommonGraphicsPathPlayContext = "graphics/" .. texResPath .. "/Common/";
+		CommonGraphicsPathPlayContext = "graphics/uvisor/" .. UV_SmallUtils.GetTexResPath(texRes) .. "/Common/";
 		
 		if (globals && !globals.checkedLoadedMod) {
 			globals.CheckLoadedMods();
 			globals.SetDefaultBloodSaturationMultiplier();
 			globals.checkedLoadedMod = true;
 		}
+
+		// Prevent spikes after menu or sway source changes
+		PrevAngle = playerinf.mo.angle;
+		PrevPitch = playerinf.mo.pitch;
+		PrevVelZ = playerinf.mo.vel.z;
+		PrevCrouchFactor = playerinf.crouchfactor;
+		wasGrounded = playerinf.mo.pos.Z <= playerinf.mo.floorZ + 0.001;
+		lastBobTime = level.time / 35.0;
 	}
 	
 	override void WorldThingDamaged(WorldEvent e) {
@@ -2244,9 +2243,11 @@ class UV_HudVisorDraw : EventHandler
 		
 		if (e.thing == playerinf.mo) {
 			UpdateTotalArmor();
-			int totalDamage = e.Damage + previousArmor - totalArmor;
+			// previousArmor is per-tic, so track armor separately for each damage event
+			int totalDamage = e.Damage + armorBeforeDamage - totalArmor;
+			armorBeforeDamage = totalArmor;
 			if (hitVolume > 0 && (totalDamage > 5 && IsShakingDamageType(e) || totalDamage > 10)) {
-				S_StartSound("uvisor_hit", CHAN_AUTO, volume: hitVolume);
+				S_StartSound("uvisor_hit", CHAN_AUTO, volume: hitVolume, pitch: GetBulletTimeSoundPitchStart());
 			}
 			if (totalDamage > 20 && IsShakingDamageType(e) || totalDamage > 40) {
 				if (machineGunEnterLeaveTicker > 0)
@@ -2263,7 +2264,8 @@ class UV_HudVisorDraw : EventHandler
 				return;
 			}
 			if (e.thing.bNOBLOOD || (e.thing.bNOBLOODDECALS && e.thing.bloodColor == UNSET_COLOR)) {
-				if (!(globals.isDD_Loaded && enemyClassName.IndexOf("CYBORG") != -1) // Don't return if BD64 (except Lost Souls) or some enemies in DD
+				// Don't return if BD64 (except Lost Souls) or some enemies in DD
+				if (!(globals.isDD_Loaded && enemyClassName.IndexOf("CYBORG") != -1)
 					&& !(globals.isDD_Loaded && enemyClassNameN == 'HunterKiller')
 					&& !(globals.isBD64_Loaded && !(e.thing is 'LostSoul'))
 				) {
@@ -2281,6 +2283,7 @@ class UV_HudVisorDraw : EventHandler
 			bool isValidColor;
 			if (bloodRandomColors) {
 				newBloodColor = GetRandomBloodColor();
+				isValidColor = true;
 			} else {
 				[newBloodColor, isValidColor] = GetBloodColorFromEnemy(e.thing);
 			}
@@ -2402,7 +2405,7 @@ class UV_HudVisorDraw : EventHandler
 	}
 	
 	bool IsShakingDamageType(WorldEvent e) {
-		if (e.DamageFlags == DMG_EXPLOSION) {
+		if (e.DamageFlags & DMG_EXPLOSION) { // flags can be combined, so bitwise
 			return true;
 		}
 		for (int i = 0; i < shakingDamageTypes.Size(); i++) {
@@ -2429,9 +2432,9 @@ class UV_HudVisorDraw : EventHandler
 		radSuitOn = false;
 		nightVisionOn = false;
 		PB_NightVisionOn = false;
-		NV_PackInverseMapOn = false;
+		isNV_PackInverseMapOn = false;
 		invulnerabilityOn = false;
-		isVanillaInvulernabilityOn = false;
+		isPowerupInverseMapOn = false;
 		isDemonPlayer = false;
 		inMachineGun = false;
 		inVehicle = false;
@@ -2447,29 +2450,23 @@ class UV_HudVisorDraw : EventHandler
 		} else {
 			invulnerableClass = 'PowerInvulnerable';
 		}
-		if (globals.isDD_Loaded) {
-			nightVisionClass = 'PowerNightVisionMode';
-		} else {
-			nightVisionClass = 'PowerLightamp';
-		}
 		while (invItem != null) {
 			name itemClass = invItem.GetClassName();
 			if (invItem is 'Powerup') {
 				isLastPowerupColomapped = false;
 				Powerup pow = Powerup(invItem);
 				if (globals.isNightVisionPackLoaded && itemClass == NVNightVisionInverseMapClass) {
-					NV_PackInverseMapOn = true; 
+					isNV_PackInverseMapOn = true; 
 				} else if (invItem is invulnerableClass && !pow.isBlinking()) {
 					invulnerabilityOn = true;
 					if (!pow.Colormap && !pow.GetBlend() && !globals.isPB_Loaded) {
-						isVanillaInvulernabilityOn = true;
+						isPowerupInverseMapOn = true;
 					}
-				} else if (invItem is "PowerIronfeet") { // Radsuits
+				} else if (globals.isDoomDeluxeLoaded && invItem is D_DeluxeTimeFreezeIronFeet) {
+					isPowerupInverseMapOn = true;
+				} else if (invItem is 'PowerIronfeet') { // Radsuits
 					radSuitOn = true;
-				} else if (invItem is "PowerInvisibility") {
-					invisEffectOn = true; 
-					// for some reason invis isBlinking() isn't really synced with visual blinking, so not using blink check for it
-				} else if (invItem is nightVisionClass) { // Night vision
+				} else if (IsItemNightVision(invItem)) {
 					nightVisionOn = true;
 					if (invItem is PB_NightVisionClass) {
 						PB_NightVisionOn = true;
@@ -2484,7 +2481,7 @@ class UV_HudVisorDraw : EventHandler
 						}
 					}
 				}
-				if ((powerupColorsMode == 0 || (powerupColorsMode == 1 && invItem is nightVisionClass)) 
+				if ((powerupColorsMode == 0 || (powerupColorsMode == 1 && IsItemNightVision(invItem)))
 						&& (!pow.isBlinking() || pow is 'PowerStrength')) { // berserk isBlinking isn't synced with visuals for some reason
 					if (pow.GetBlend()) { // Powerup.Color actor property
 						if (invItem is 'PowerIronfeet') {
@@ -2517,6 +2514,10 @@ class UV_HudVisorDraw : EventHandler
 			if (IsDemonPlayerFlag(invItem)) { // BD demon morphs
 				isDemonPlayer = true;
 			}
+			if (IsInvisItemActive(invItem)) {
+                invisEffectOn = true;
+                // for some reason invis isBlinking() isn't really synced with visual blinking, so not using blink check for it
+            }
 			
 			invItem = invItem.Inv; // Move to the next item
 		}
@@ -2528,6 +2529,24 @@ class UV_HudVisorDraw : EventHandler
 		if (machineGunEnterLeaveTicker > 0) {
 			machineGunEnterLeaveTicker--;
 		}
+	}
+	
+	bool IsItemNightVision(Inventory invItem) {
+		name DD_NightVisionClass = 'PowerNightVisionMode';
+		return invItem is 'PowerLightamp' || (globals.isDD_Loaded && invItem is DD_NightVisionClass);
+	}
+
+	bool IsInvisItemActive(Inventory invItem) {
+	    if (invItem is 'PowerInvisibility') {
+	        return true;
+	    }
+	    if (globals.isPB_Loaded) {
+	        name pbxCloakTokenName = 'PBX_CloakToken';
+	        if (invItem is pbxCloakTokenName && playerinf.mo.GetRenderStyle() == STYLE_Subtract) {
+	            return true;
+	        }
+	    }
+	    return false;
 	}
 	
 	void UpdateLightState(Vector3 point, double playerViewYaw, double playerViewPitch) {
@@ -2547,11 +2566,14 @@ class UV_HudVisorDraw : EventHandler
 		double colR = dLightsFullColorWeighted.X;
 		double colG = dLightsFullColorWeighted.Y;
 		double colB = dLightsFullColorWeighted.Z;
+		if (colR != colR) colR = 0.0; // NaN checks
+		if (colG != colG) colG = 0.0;
+		if (colB != colB) colB = 0.0;
 		double rawR = UV_SmallUtils.BlendBrightness(sectorBrightnessScale, colR);
 		double rawG = UV_SmallUtils.BlendBrightness(sectorBrightnessScale, colG);
 		double rawB = UV_SmallUtils.BlendBrightness(sectorBrightnessScale, colB);
 		double colMax = max(colR, max(colG, colB));
-		if (colMax > 0.01) {
+		if (colMax == colMax && colMax > 0.01) { // NaN check too
 			double hueR = colR / colMax;
 			double hueG = colG / colMax;
 			double hueB = colB / colMax;
@@ -2582,71 +2604,173 @@ class UV_HudVisorDraw : EventHandler
 		combinedFullColorScale = (globals.smoothColR.GetValue(), globals.smoothColG.GetValue(), globals.smoothColB.GetValue());
 	}
 
+	void AddDynamicLightSample(DynamicLight light, UV_DynamicLightAccumulator accumulator) {
+		if (light.bDormant) // if sleeping
+			return;
+
+		// zdoom wiki: max mapunit radius is actually double the size argument
+		double effectiveRadius = light.args[DynamicLight.LIGHT_INTENSITY] * 2.0;
+		double directionAttenuation = 1.0;
+		if (light.bSpot) {
+			directionAttenuation = UV_SmallUtils.SpotlightConeAttenuation(light, accumulator.point); // fade to 0 outside the cone
+		}
+		accumulator.AddSample(
+		    light.pos,
+		    effectiveRadius,
+		    (light.args[DynamicLight.LIGHT_RED], light.args[DynamicLight.LIGHT_GREEN], light.args[DynamicLight.LIGHT_BLUE]),
+		    directionAttenuation
+        );
+	}
+
+	void AddDynamicLightContributions(UV_DynamicLightAccumulator accumulator) {
+		// Dynamic lights are moved to STAT_DLIGHT on spawn, so only that list needs scanning
+		ThinkerIterator iterator = ThinkerIterator.Create("DynamicLight", Thinker.STAT_DLIGHT);
+		DynamicLight light;
+		while ((light = DynamicLight(iterator.Next())) != null) {
+			AddDynamicLightSample(light, accumulator);
+		}
+	}
+
+	void AddActorLightContributions(UV_DynamicLightAccumulator accumulator) {
+		UV_GldefsLights gldefs = globals.gldefsLights;
+		if (!gldefs || !gldefs.hasBindings)
+			return;
+
+		int boundSpriteCount = gldefs.boundSpriteFlags.Size();
+		ThinkerIterator actorIterator = ThinkerIterator.Create("Actor");
+		Actor actor;
+		while ((actor = Actor(actorIterator.Next())) != null) {
+			if (!actor.CurState)
+				continue;
+
+			// Most actors' sprites have no GLDEFS binding; avoid the class lookup for them
+			int spriteIdx = int(actor.sprite);
+			if (spriteIdx < 0 || spriteIdx >= boundSpriteCount || !gldefs.boundSpriteFlags[spriteIdx]) {
+				continue;
+			}
+
+			// GLDEFS object bindings are not inherited, so this is an exact-class lookup
+			UV_GldefsClassGroup group = gldefs.GetGroup(actor.GetClassName());
+			if (!group)
+				continue;
+
+			for (int i = 0; i < group.bindings.Size(); i++) {
+				UV_GldefsBinding binding = group.bindings[i];
+				if (binding.sprite != int(actor.sprite))
+					continue;
+				if (binding.frame >= 0 && binding.frame != int(actor.frame))
+					continue;
+
+				UV_GldefsLightDef def = gldefs.defs[binding.defIndex];
+				// Match the engine's ShouldLightActor() for the local player:
+				// lights that don't light the player shouldn't tint the helmet
+				if (def.dontLightActors
+					|| (actor == playerinf.mo && def.dontLightSelf)
+					|| (actor != playerinf.mo && def.dontLightOthers))
+					continue;
+				// The parser stores the maximum size for flicker/pulse lights
+				double effectiveRadius;
+				if (def.sectorLight) {
+					// Match the engine's sectorlight radius, derived from the actor's sector light level
+					double scale = def.intensity / 8.0;
+					if (scale == 0.0) {
+						scale = 1.0;
+                    }
+					double sectorLightLevel = actor.cursector ? actor.cursector.lightlevel : 0;
+					double sectorRadius = clamp(sectorLightLevel * scale, 0.0, 255.0);
+					if (sectorRadius <= 0.0) {
+						sectorRadius = 1.0;
+                    }
+					effectiveRadius = sectorRadius * 2.0;
+				} else {
+					effectiveRadius = def.intensity * 2.0;
+				}
+				if (effectiveRadius <= 0.0)
+					continue;
+
+				// Match FDynamicLight UpdateLocation()
+				double cosYaw = cos(actor.Angle);
+				double sinYaw = sin(actor.Angle);
+				Vector3 lightPos = actor.Vec3Offset(def.offset.X * cosYaw + def.offset.Y * sinYaw,
+				    def.offset.X * sinYaw - def.offset.Y * cosYaw, def.offset.Z + actor.GetBobOffset()
+                );
+				if (!actor.bNoInteraction) {
+					if (lightPos.Z < actor.floorz + 5.0) {
+						lightPos.Z = actor.floorz + 5.0;
+                    }
+					else if (lightPos.Z > actor.ceilingz - 5.0) {
+						lightPos.Z = actor.ceilingz - 5.0;
+                    }
+				}
+
+				double directionAttenuation = 1.0;
+				if (def.spot) {
+					directionAttenuation = UV_SmallUtils.SpotlightConeAttenuationAt(
+					    lightPos, actor.Angle, actor.Pitch, def.spotInnerAngle, def.spotOuterAngle, accumulator.point
+                    );
+					if (directionAttenuation <= 0.0)
+						continue;
+				}
+
+				// The engine's per-light intensity scales brightness; subtractive lights subtract
+				// GLDEFS object lights get a small boost relative to standalone DynamicLight actors
+				double colorScale = def.lightDefIntensity * GLDEFS_LIGHT_CONTRIBUTION_SCALE;
+				if (def.subtractive) {
+					colorScale = -colorScale;
+                }
+
+				accumulator.AddSample(
+				    lightPos,
+				    effectiveRadius,
+					(def.r * colorScale, def.g * colorScale, def.b * colorScale),
+					directionAttenuation
+                );
+			}
+		}
+	}
+
 	void SetDynamicLightContribution(Vector3 point, double playerViewYaw, double playerViewPitch) {
 		if (dLightsContributionMult <= 0) {
 			dLightsBrightnessWeighted = 0;
 			dLightsFullColorWeighted.x = dLightsFullColorWeighted.y = dLightsFullColorWeighted.z = 0;
 			return;
 		}
-		double totalBrightness = 0.0;
-		double rSum = 0.0;
-		double gSum = 0.0;
-		double bSum = 0.0;
-		
-		Vector3 playerViewDirection = UV_SmallUtils.GetDirectionFromAngles(playerViewYaw, playerViewPitch);
-		ThinkerIterator iterator = ThinkerIterator.Create("DynamicLight");
-		DynamicLight light;
-
-		while ((light = DynamicLight(iterator.Next())) != null) {
-			if (light.bDormant) // if sleeping
-				continue;
-
-			// zdoom wiki: max mapunit radius is actually double the size argument
-			double effectiveRadius = light.args[DynamicLight.LIGHT_INTENSITY] * 2.0;
-			double distanceToLight = (light.pos - point).Length();
-			if (effectiveRadius <= 0.0 || distanceToLight >= effectiveRadius)
-				continue;
-
-			double distanceAttenuation = 1.0 - (distanceToLight / effectiveRadius);
-			double directionAttenuation = 1.0;
-			if (light.bSpot) {
-				directionAttenuation = UV_SmallUtils.SpotlightConeAttenuation(light, point); // fade to 0 outside the cone
-			}
-			double finalAttenuation = distanceAttenuation * directionAttenuation;
-
-			// How far off the player's view this light is (0 to 180 degrees if strictly behind)
-			Vector3 toLight = (light.pos - point).Unit();
-			double cosViewAngle = Clamp(playerViewDirection dot toLight, -1.0, 1.0);
-			double angleDegrees = acos(cosViewAngle);
-
-			// Full influence up to 65 degrees, then fades to 0 (up to 180 degrees)
-			double behindness = UV_SmallUtils.Smoothstep(75.0, 180.0, angleDegrees);
-
-			// Soft floor, so HUD never goes fully black
-			double brightnessFacing = 0.35 + 0.75 * (1.0 - behindness);
-			// Color fades harder, behind the player it's basically gone
-			double colorFacing = 0.15 + 0.92 * (1.0 - behindness) ** 1.8;
-
-			double rChannel = light.args[DynamicLight.LIGHT_RED];
-			double gChannel = light.args[DynamicLight.LIGHT_GREEN];
-			double bChannel = light.args[DynamicLight.LIGHT_BLUE];
-
-			// Average (not max/sum) so colored lights aren't underweighted vs white
-			double averageIntensity = (rChannel + gChannel + bChannel) / 3.0;
-
-			// Facing applied per-light - front lights contribute fully, back ones barely
-			totalBrightness += averageIntensity * finalAttenuation * brightnessFacing;
-
-			rSum += rChannel * finalAttenuation * colorFacing;
-			gSum += gChannel * finalAttenuation * colorFacing;
-			bSum += bChannel * finalAttenuation * colorFacing;
+		if (!globals.gldefsLights) {
+			globals.gldefsLights = new("UV_GldefsLights");
+		}
+		// GLDEFS is session-global; parse once on first use and keep the result across maps and saves.
+		if (!globals.gldefsLights.parsed) {
+			globals.gldefsLights.ParseAll();
+		}
+		if (!lightAccumulator) {
+			lightAccumulator = new("UV_DynamicLightAccumulator");
 		}
 
-		dLightsBrightnessWeighted = Clamp(totalBrightness / 255.0 * 0.5 * dLightsContributionMult, 0.0, 1.0);
+		Vector3 playerViewDirection = UV_SmallUtils.GetDirectionFromAngles(playerViewYaw, playerViewPitch);
+		lightAccumulator.Reset(point, playerViewDirection);
+		AddDynamicLightContributions(lightAccumulator);
+		if (globals.gldefsLights.hasBindings) {
+			AddActorLightContributions(lightAccumulator);
+		}
+
+		if (lightAccumulator.totalBrightness != lightAccumulator.totalBrightness) {
+			lightAccumulator.totalBrightness = 0.0;
+        }
+		if (lightAccumulator.colorSum.X != lightAccumulator.colorSum.X) { // NaN checks
+			lightAccumulator.colorSum.X = 0.0;
+        }
+		if (lightAccumulator.colorSum.Y != lightAccumulator.colorSum.Y) {
+			lightAccumulator.colorSum.Y = 0.0;
+        }
+		if (lightAccumulator.colorSum.Z != lightAccumulator.colorSum.Z) {
+			lightAccumulator.colorSum.Z = 0.0;
+        }
+
+		dLightsBrightnessWeighted = Clamp(lightAccumulator.totalBrightness / 255.0 * 0.5 * dLightsContributionMult, 0.0, 1.0);
 		dLightsFullColorWeighted = (
-			Clamp(rSum / 255.0 * dLightsContributionMult, 0.0, 1.0),
-			Clamp(gSum / 255.0 * dLightsContributionMult, 0.0, 1.0),
-			Clamp(bSum / 255.0 * dLightsContributionMult, 0.0, 1.0)
+			Clamp(lightAccumulator.colorSum.X / 255.0 * dLightsContributionMult, 0.0, 1.0),
+			Clamp(lightAccumulator.colorSum.Y / 255.0 * dLightsContributionMult, 0.0, 1.0),
+			Clamp(lightAccumulator.colorSum.Z / 255.0 * dLightsContributionMult, 0.0, 1.0)
 		);
 	}
 	
@@ -2687,18 +2811,18 @@ class UV_HudVisorDraw : EventHandler
 	void UpdateColormappedPowerupState() {
 		isKnownColormapActive = false;
 		applyColormapToGlow = false; // PowerInvulnerable, etc. applies even to glow
-		blendColormap = false; // to blend actual helmet metal pieces with night vision colors
+		lessColormapOnHelmetParts = false; // to blend actual helmet metal pieces with night vision colors
 		if (!isActiveColormap) {
 			return;
 		}
 		
 		if (lastColormappedPowerup == 'PowerInvulnerable') {
 			if (globals.isBDv21v22_Loaded) {
-				SetColormapState(1, 1, 1, 0, 0, 0, true, false);
+				SetColormapState(0, 0, 0, 1, 1, 1, true, false);
 			} else if (globals.isHellriderLoaded) {
-				SetColormapState(1.225, 0.875, 3.5, 0, 0, 0, true, false);
+				SetColormapState(0, 0, 0, 0.7, 0.5, 8.0, true, false);
 			} else if (globals.isHellriderVengefulLoaded) {
-				SetColormapState(0, 1, 1, 10, 65, 10, true, false);
+				SetColormapState(0, 0, 0, 0, 100.0, 0.9, true, false);
 			}
 			if (isKnownColormapActive) return;
 		}
@@ -2706,35 +2830,67 @@ class UV_HudVisorDraw : EventHandler
 		// Night Vision Pack
 		if (globals.isNightVisionPackLoaded && nightVisionOn) {
 			if (lastColormappedPowerup == 'NVNightVision') {
-				SetColormapState(0, 1, 0, 0, 35, 0, false, true);
+				SetColormapState(0, 0, 0, 0, 1, 0, false, true);
 			} else if (lastColormappedPowerup == 'NVNightVisionProto') {
-				SetColormapState(0, 1, 1, 0, 20, 20, false, true);
+				SetColormapState(0, 0, 0, 0, 1, 1, false, true);
 			} else if (lastColormappedPowerup == 'NVNightVisionGoldMap') {
-				SetColormapState(1, 1, 0, 55, 10, 0, false, true);
+				SetColormapState(0, 0, 0, 1.5, 0.75, 0, false, true); // Powerup.Color "GoldMap"
 			} else if (lastColormappedPowerup == 'NVNightVisionGreenMap') {
-				SetColormapState(1, 1, 1, 30, 40, 10, false, true);
+				SetColormapState(0, 0, 0, 1.25, 1.5, 1, false, true); // Powerup.Color "GreenMap"
 			} else if (lastColormappedPowerup == 'NVNightVisionRedMap') {
-				SetColormapState(1, 0.3, 0.3, 50, 0, 0, false, true);
+				SetColormapState(0, 0, 0, 1.5, 0, 0, false, true); // Powerup.Color "RedMap"
 			} else if (lastColormappedPowerup == 'NVNightVisionWhite') {
-				SetColormapState(1, 1, 1, 20, 20, 20, false, true);
+				SetColormapState(0, 0, 0, 1.08, 1.08, 1.08, false, true); // 1.0 seems a bit too dark
 			}
+			if (isKnownColormapActive) return;
 		}
 
 		if (globals.isDD_Loaded && lastColormappedPowerup == 'PowerNightVisionMode') {
-			SetColormapState(0, 1, 0, 0, 35, 0, false, true);
+			SetColormapState(0, 0, 0, 0.25, 1.0, 0.25, false, true);
+		}
+		if (globals.isDoomDeluxeLoaded) {
+			if (lastColormappedPowerup == 'VR_InvulnerabilitySphere') {
+				SetColormapState(0.1, 0.1, 0.0, 1.0, 1.0, 0.0, true, false);
+			} else if (lastColormappedPowerup == 'VR_PowerReflectiveInvulnerable') {
+				SetColormapState(0.1, 0.1, 0.0, 1.0, 1.0, 0.0, true, false);
+			} else if (lastColormappedPowerup == 'VR_SalvationInvul') {
+				SetColormapState(0, 0, 0, 1.0, 1.0, 0.0, true, false);
+			} else if (lastColormappedPowerup == 'PowerTimeFreezer') {
+				SetColormapState(1.0, 1.0, 1.0, 0.1, 0.1, 0.1, true, false);
+			} else if (lastColormappedPowerup == 'CustomTimeSlowener') {
+				SetColormapState(0.1, 0.1, 0.1, 1.0, 1.0, 1.0, true, false);
+			} else if (lastColormappedPowerup == 'PowerDamage') {
+				SetColormapState(0.1, 0.0, 0.1, 1.0, 0.0, 1.0, true, false);
+			} else if (lastColormappedPowerup == 'PowerHalfDamage') {
+				SetColormapState(0.1, 0.1, 0.0, 0.7, 0.8, 0.0, true, false);
+			} else if (lastColormappedPowerup == 'PowerSpeed') {
+				SetColormapState(0.11, 0.0, 0.0, 1.0, 0.1, 0.1, true, false);
+			} else if (lastColormappedPowerup == 'PowerFrightener') {
+				SetColormapState(0.0, 0.1, 0.11, 0.0, 0.9, 1.0, true, false);
+			} else if (lastColormappedPowerup == 'MastermindTimeSlowOverlay') {
+				SetColormapState(0, 0, 0, 1.0, 1.0, 1.0, true, false);
+			}
+		}
+		if (globals.isBoltgunZDoomLoaded && lastColormappedPowerup == 'PowerBGPreysight') {
+			SetColormapState(0, 0, 0, 1.220, 0.330, 0.330, false, true);
 		}
 	}
 
-	// Still better than comparing colormapped powerup names in ui context
-	// Values passed here were mostly found by trial and error and eyes
-	void SetColormapState(double mR, double mG, double mB,
-						  int aR, int aG, int aB,
-						  bool applyToGlow, bool applyBlend) {
+	// Values are from Powerup.Colormap: rgb source, then rgb destination. If only 3 params, then source is 0,0,0
+	void SetColormapState(double r1, double g1, double b1,
+						  double r2, double g2, double b2,
+						  bool applyToGlow, bool lessOnHelmet) {
+		r1 = clamp(r1, 0.0, 2.0);
+		g1 = clamp(g1, 0.0, 2.0);
+		b1 = clamp(b1, 0.0, 2.0);
+		r2 = clamp(r2, 0.0, 2.0);
+		g2 = clamp(g2, 0.0, 2.0);
+		b2 = clamp(b2, 0.0, 2.0);
 		isKnownColormapActive = true;
 		applyColormapToGlow = applyToGlow;
-		blendColormap = applyBlend;
-		colormapMultRGB = (mR, mG, mB);
-		colormapAddRGB = (aR, aG, aB);
+		lessColormapOnHelmetParts = lessOnHelmet;
+		colormapMultRGB = (r2 - r1, g2 - g1, b2 - b1);
+		colormapAddRGB = (r1 * 255.0, g1 * 255.0, b1 * 255.0);
 	}
 	
 	bool IsDemonPlayerFlag(Inventory invItem) {
@@ -2812,7 +2968,7 @@ class UV_HudVisorDraw : EventHandler
 				pData.cracksTextureRotationDegrees = frandom[UV_VeryRandomIdentifierrr](-7.0, 7.0);
 			}
 		} else if (cracksFadeTicker > 0) {
-			cracksFadeTicker--;
+			cracksFadeTicker = max(0.0, cracksFadeTicker - GetBulletTimeVisualFraction());
 			prevF_OutCracksAlpha = f_OutCracksAlpha;
 			f_OutCracksAlpha = hideFadingOutCracks ? 0.0 : double(cracksFadeTicker) / CRACKS_FADE_TICKS;
 			prevF_InCracksAlpha = f_InCracksAlpha;
@@ -2838,31 +2994,67 @@ class UV_HudVisorDraw : EventHandler
 	}
 	
 	void DoArmorGridEquipAnim() {
+		if (!(mainVisualFlagsPlay & UV_ShowArmorGrid)) {
+			armorGridEquipTicker = 0;
+			armorGridUnequipTicker = 0;
+			isGridUnequipAnimActive = false;
+			return;
+		}
+		
+		if (isGridUnequipAnimActive && armorGridUnequipTicker <= 0) {
+			isGridUnequipAnimActive = false;
+		}
+		
+		double additionalWidth = BASE_SCREEN_WIDTH * ARMOR_GRID_EQUIP_SIZE_MULT - BASE_SCREEN_WIDTH;
+		double additionalHeight = BASE_SCREEN_HEIGHT * ARMOR_GRID_EQUIP_SIZE_MULT - BASE_SCREEN_HEIGHT;
+		double equipWidth = BASE_SCREEN_WIDTH + additionalWidth;
+		double equipHeight = BASE_SCREEN_HEIGHT + additionalHeight;
+		double equipOffsetX = 0 - additionalWidth / 2;
+		double equipOffsetY = 0 - additionalHeight / 2;
+		
 		if (isArmorGridShownVar && !wasArmorGridShown) {
+			// Equip anim
 			armorGridEquipTicker = ARMOR_GRID_EQUIP_TICKS;
-			prevArmorGridSize = (BASE_SCREEN_WIDTH * ARMOR_GRID_EQUIP_SIZE_MULT, BASE_SCREEN_HEIGHT * ARMOR_GRID_EQUIP_SIZE_MULT);
-			double additionalWidth = BASE_SCREEN_WIDTH * ARMOR_GRID_EQUIP_SIZE_MULT - BASE_SCREEN_WIDTH;
-			double additionalHeight = BASE_SCREEN_HEIGHT * ARMOR_GRID_EQUIP_SIZE_MULT - BASE_SCREEN_HEIGHT;
-			prevArmorGridCoords = (
-				0 - additionalWidth / 2, 
-				0 - additionalHeight / 2
-			);
+			isGridUnequipAnimActive = false;
+			armorGridUnequipTicker = 0;
+			prevArmorGridSize = (equipWidth, equipHeight);
+			prevArmorGridCoords = (equipOffsetX, equipOffsetY);
+			gridIdleTimer = 0;
+			S_StartSound("uvisor_grid_power_up", CHAN_AUTO, volume: gridPowerUpVolume, pitch: GetBulletTimeSoundPitchStart());
+		} else if (!isArmorGridShownVar && wasArmorGridShown) {
+			// Unequip anim
+			armorGridEquipTicker = 0;
+			armorGridUnequipTicker = ARMOR_GRID_UNEQUIP_TICKS;
+			isGridUnequipAnimActive = true;
+			armorGridUnequipStartSize = armorGridSize;
+			armorGridUnequipStartCoords = armorGridCoords;
+			prevArmorGridSize = armorGridSize;
+			prevArmorGridCoords = armorGridCoords;
 		} else {
 			prevArmorGridSize = armorGridSize;
 			prevArmorGridCoords = armorGridCoords;
 		}
 		if (armorGridEquipTicker > 0) {
-			armorGridEquipTicker--;
+			armorGridEquipTicker = max(0.0, armorGridEquipTicker - GetBulletTimeVisualFraction());
 			double tickRatio = armorGridEquipTicker / ARMOR_GRID_EQUIP_TICKS;
-			double additionalWidth = BASE_SCREEN_WIDTH * ARMOR_GRID_EQUIP_SIZE_MULT - BASE_SCREEN_WIDTH;
-			double additionalHeight = BASE_SCREEN_HEIGHT * ARMOR_GRID_EQUIP_SIZE_MULT - BASE_SCREEN_HEIGHT;
 			armorGridSize = (
 				BASE_SCREEN_WIDTH + additionalWidth * tickRatio, 
 				BASE_SCREEN_HEIGHT + additionalHeight * tickRatio
 			);
 			armorGridCoords = (
-				0 - additionalWidth / 2 * tickRatio, 
-				0 - additionalHeight / 2 * tickRatio
+				equipOffsetX * tickRatio, 
+				equipOffsetY * tickRatio
+			);
+		} else if (armorGridUnequipTicker > 0) {
+			armorGridUnequipTicker = max(0.0, armorGridUnequipTicker - GetBulletTimeVisualFraction());
+			double tickRatio = double(ARMOR_GRID_UNEQUIP_TICKS - armorGridUnequipTicker) / ARMOR_GRID_UNEQUIP_TICKS;
+			armorGridSize = (
+				armorGridUnequipStartSize.x + (equipWidth - armorGridUnequipStartSize.x) * tickRatio,
+				armorGridUnequipStartSize.y + (equipHeight - armorGridUnequipStartSize.y) * tickRatio
+			);
+			armorGridCoords = (
+				armorGridUnequipStartCoords.x + (equipOffsetX - armorGridUnequipStartCoords.x) * tickRatio,
+				armorGridUnequipStartCoords.y + (equipOffsetY - armorGridUnequipStartCoords.y) * tickRatio
 			);
 		}
 	}
@@ -2888,14 +3080,18 @@ class UV_HudVisorDraw : EventHandler
 	}
 	
 	void UpdateGridDamageAnimData() {
-		if (armorGridDamageAnimTicker <= 0 && armorGridDamageHoldTicks <= 0) return;
+		if (armorGridHeavyDamageTicker > 0) {
+			armorGridHeavyDamageTicker = max(0.0, armorGridHeavyDamageTicker - GetBulletTimeVisualFraction());
+		}
+		if (armorGridDamageAnimTicker <= 0 && armorGridDamageHoldTicks <= 0)
+		    return;
 		
 		// Store previous values for smooth interpolation
 		prevUsualArmorGridAlpha = usualArmorGridAlpha;
 		prevDamageArmorGridAlpha = damageArmorGridAlpha;
 		
 		if (armorGridDamageHoldTicks > 0) {
-			armorGridDamageHoldTicks--;
+			armorGridDamageHoldTicks = max(0.0, armorGridDamageHoldTicks - GetBulletTimeVisualFraction());
 			// During hold, force the ticker to the peak value (half) and keep damage grid texture opaque
 			double half = ARMOR_GRID_DAMAGE_ANIM_TICKS / 2.0;
 			armorGridDamageAnimTicker = half;
@@ -2906,14 +3102,10 @@ class UV_HudVisorDraw : EventHandler
 		
 		// Normal triangle wave (ticker decreases)
 		if (armorGridDamageAnimTicker > 0) {
-			armorGridDamageAnimTicker--;
+			armorGridDamageAnimTicker = max(0.0, armorGridDamageAnimTicker - GetBulletTimeVisualFraction());
 			double half = ARMOR_GRID_DAMAGE_ANIM_TICKS / 2.0;
 			usualArmorGridAlpha = abs(armorGridDamageAnimTicker - half) / half;
 			damageArmorGridAlpha = 1.0 - usualArmorGridAlpha;
-		}
-		
-		if (armorGridHeavyDamageTicker > 0) {
-			armorGridHeavyDamageTicker--;
 		}
 	}
 	
@@ -2926,7 +3118,7 @@ class UV_HudVisorDraw : EventHandler
 			gridIdleNextTriggerTick = 0;
 			return;
 		}
-		gridIdleTimer++;
+		gridIdleTimer += GetBulletTimeVisualFraction();
 		prevGridIdleAlphaImage_1 = gridIdleAlphaImage_1;
 		prevGridIdleAlphaImage_2 = gridIdleAlphaImage_2;
 		// Select tick for the very first time
@@ -2936,7 +3128,7 @@ class UV_HudVisorDraw : EventHandler
         if (gridIdleTimer >= gridIdleNextTriggerTick) {
             gridIdleTimer = 0;
 			// Reselect tick
-			gridIdleNextTriggerTick = random[UV_VeryRandomIdentifierrr](GRID_IDLE_CYCLE_TICKS, GRID_IDLE_CYCLE_TICKS * 8);
+			gridIdleNextTriggerTick = random[UV_VeryRandomIdentifierrr](GRID_IDLE_CYCLE_TICKS, GRID_IDLE_CYCLE_TICKS * 5);
 		}
         if (gridIdleTimer < GRID_IDLE_FADE_TICKS) {
             // First fade: image1 to image2
@@ -2950,6 +3142,7 @@ class UV_HudVisorDraw : EventHandler
             gridIdleAlphaImage_1 = tickRatio;
             gridIdleAlphaImage_2 = 1.0 - tickRatio;
         } else {
+			gridIdleAlphaImage_1 = 1.0;
 			gridIdleAlphaImage_2 = 0.0;
 		}
 	}
@@ -3046,7 +3239,10 @@ class UV_HudVisorDraw : EventHandler
 	}
 	
 	void InitBloodSplash(Color newBloodColor) {
-		int afterNewId = (newBloodSplashNumber < bloodMaxCount - 1) ? (newBloodSplashNumber + 1) : 0;
+		if (bloodMaxCount <= 0) {
+			return;
+		}
+		UpdatePlayScreenScales();
 		if (timedAutoWiperTics <= 0 && !timedAutoWiperWasActive && screenWiperMode == 1) {
 			if (bloodLifeTime <= 0) {
 				timedAutoWiperTics = 1; // kinda instant wipe, 0 would require many changes in logic
@@ -3058,9 +3254,9 @@ class UV_HudVisorDraw : EventHandler
 				timedAutoWiperTics = bloodLifetime * TICRATE;
 			}
 			timedAutoWiperWasActive = true;
+			timedAutoWiperLifetime = bloodLifetime;
 		}
-		
-		if (currentBloodSplashes[afterNewId] && currentBloodSplashes[afterNewId].fadeOutTicker > 0) {
+		if (currentBloodSplashes[newBloodSplashNumber] && currentBloodSplashes[newBloodSplashNumber].fadeOutTicker > 0) {
 			if (screenWiperAnimTicker <= 0 && screenWiperMode >= 1) {
 				StartScreenWiper();
 			}
@@ -3094,10 +3290,13 @@ class UV_HudVisorDraw : EventHandler
 		bs.coordinates.x = bs.origCoords.x + widthDecrease / 2;
 		bs.coordinates.y = bs.origCoords.y + heightDecrease / 2;
 		bs.prevCoordinates.x = bs.origCoords.x + w / 2;
-		bs.prevCoordinates.y = bs.origCoords.y + w / 2;
+		bs.prevCoordinates.y = bs.origCoords.y + h / 2;
 		
 		currentBloodSplashes[newBloodSplashNumber] = bs;
-		newBloodSplashNumber = afterNewId;
+		newBloodSplashNumber++;
+        if (newBloodSplashNumber >= bloodMaxCount) {
+            newBloodSplashNumber = 0;
+        }
 	}
 	
 	void UpdateBloodSplashesData() {
@@ -3108,9 +3307,11 @@ class UV_HudVisorDraw : EventHandler
 					currentBloodSplashes[i].fadeOutTicker = 0;
 				}
 			}
+			timedAutoWiperTics = 0;
+			timedAutoWiperWasActive = false;
+			timedAutoWiperLifetime = 0;
 			return;
 		}
-	
 		if (timedAutoWiperTics <= 0 && timedAutoWiperWasActive) {
 			timedAutoWiperWasActive = false;
 			for (int i = 0; i < bloodMaxCount; i++) {
@@ -3123,7 +3324,7 @@ class UV_HudVisorDraw : EventHandler
 		}
 		if (timedAutoWiperTics > 0) {
 			if (screenWiperMode == 1) {
-				timedAutoWiperTics--;
+				timedAutoWiperTics = max(0.0, timedAutoWiperTics - GetBulletTimeVisualFraction());
 			} else {
 				timedAutoWiperTics = 0;
 				timedAutoWiperWasActive = false;
@@ -3138,7 +3339,7 @@ class UV_HudVisorDraw : EventHandler
 			bs.prevSize = bs.size;
 			bs.prevCoordinates = bs.coordinates;
 			if (bs.fadeInTicker > 0) {
-				bs.fadeInTicker--;
+				bs.fadeInTicker = max(0.0, bs.fadeInTicker - GetBulletTimeVisualFraction());
 				double widthDecrease = bs.fullSize.x * double(bs.fadeInTicker) / BLOOD_FADE_IN_TICS;
 				double heightDecrease = bs.fullSize.y * double(bs.fadeInTicker) / BLOOD_FADE_IN_TICS;
 				bs.size.x = bs.fullSize.x - widthDecrease;
@@ -3146,7 +3347,7 @@ class UV_HudVisorDraw : EventHandler
 				bs.coordinates.x = bs.origCoords.x + widthDecrease / 2;
 				bs.coordinates.y = bs.origCoords.y + heightDecrease / 2;
 			} else if (bs.fadeOutTicker > 0 && bloodVanishes && bloodLifetime > 0) {
-				bs.fadeOutTicker--;
+				bs.fadeOutTicker = max(0.0, bs.fadeOutTicker - GetBulletTimeVisualFraction());
 				bs.Alpha = double(bs.fadeOutTicker) / double(bloodLifetime * 35);
 			}
 		}
@@ -3155,9 +3356,9 @@ class UV_HudVisorDraw : EventHandler
 	void UpdateScreenWiperData() {
 		if (!isGlassDestroyed) {
 			if (clipRatio >= 0.8 || clipRatio <= 0.2) {
-				screenWiperAnimTicker--;
+				screenWiperAnimTicker = max(0.0, screenWiperAnimTicker - GetBulletTimeVisualFraction());
 			} else {
-				screenWiperAnimTicker -= 3;
+				screenWiperAnimTicker = max(0.0, screenWiperAnimTicker - 3 * GetBulletTimeVisualFraction());
 			}
 			clipRatio = double(screenWiperAnimTicker) / SCREEN_WIPER_TICKS;
 			prevClipRatioInverted = clipRatioInverted;
@@ -3165,7 +3366,7 @@ class UV_HudVisorDraw : EventHandler
 		} else {
 			screenWiperAnimTicker = 0;
 		}
-		if (screenWiperAnimTicker == 0) {
+		if (screenWiperAnimTicker <= 0) {
 			prevClipRatioInverted = 0;
 			clipRatioInverted = 0;
 			for (int i = 0; i < currentBloodSplashes.Size(); i++) {
@@ -3219,7 +3420,7 @@ class UV_HudVisorDraw : EventHandler
 			timedAutoWiperTics = 0;
 			timedAutoWiperWasActive = false;
 			if (screenWiperVolume > 0) {
-				S_StartSound("uvisor_wiper", CHAN_AUTO, volume: screenWiperVolume);
+				S_StartSound("uvisor_wiper", CHAN_AUTO, volume: screenWiperVolume, pitch: GetBulletTimeSoundPitchStart());
 			}
 		}
 	}
@@ -3360,9 +3561,14 @@ class UV_HudVisorDraw : EventHandler
 	
 	void DoHelmetShaking() {
 		if (ShakeIntensity > 0.01) { // ShakeIntensity is calculated in WorldThingDamaged override
+			shakeSlowAccumulator += GetBulletTimeMovementFraction();
+			if (shakeSlowAccumulator < 1.0) {
+				return;
+			}
+			shakeSlowAccumulator -= 1.0;
 			ShakeOffsetX = frandom[UV_VeryRandomIdentifierrr](-ShakeIntensity, ShakeIntensity);
 			ShakeOffsetY = frandom[UV_VeryRandomIdentifierrr](-ShakeIntensity, ShakeIntensity);
-	
+
 			ShakeOffsetX *= scaleFactorWidthPlay;
 			ShakeOffsetY *= scaleFactorHeightPlay;
 			
@@ -3372,17 +3578,11 @@ class UV_HudVisorDraw : EventHandler
 			
 			// Decrease shaking gradually (decay)
 			ShakeIntensity *= 0.85;
-		} else {
-			ShakeIntensity = 0;
-			ShakeOffsetX = 0;
-			ShakeOffsetY = 0;
 		}
 	}
 	
 	void DoHelmetSwaying() {
-		OldSwayOffX = SwayOffX;
-		OldSwayOffY = SwayOffY;
-		double rawSwayX = (playerinf.mo.angle - PrevAngle) * 0.6 * cameraSwayMultX;
+		double rawSwayX = Actor.deltaangle(PrevAngle, playerinf.mo.angle) * 0.6 * cameraSwayMultX;
 		double rawSwayY = -(playerinf.mo.pitch - PrevPitch) * 0.8 * cameraSwayMultY;
 		bool IsGrounded = playerinf.mo.pos.Z <= playerinf.mo.floorZ + 0.001;
 		bool justJumped = wasGrounded && !IsGrounded;
@@ -3399,8 +3599,8 @@ class UV_HudVisorDraw : EventHandler
 				double now = level.time / 35.0;
 				double delta = now - lastBobTime;
 				lastBobTime = now;
-				slowBobTimer += delta;
-				double period = 1 / SwayBobFreq; // cvar?
+				slowBobTimer += delta * GetBulletTimeMovementFraction();
+				double period = 1 / max(SwayBobFreq, 0.01);
 				double t = slowBobTimer - period * floor(slowBobTimer / period);
 				t = t / period;
 				// Triangle wave: 0 -> 1 -> 0 -> -1 -> 0
@@ -3412,19 +3612,22 @@ class UV_HudVisorDraw : EventHandler
 				else
 					triangle = 4 * t - 4;
 				double amplitude = 0.8;
-				
-				// -amplitude .. +amplitude
-				// Basically it's horizontal sway when moving forwards/backwards and vertical when moving left/right
+
+				// Horizontal sway when moving forwards/backwards
 				double baseBobSway = triangle * amplitude * 0.7;
 				baseBobSway *= MovementSwayMultBob;
 
-				// V‑shape: at baseBobSway 0: -0.8, at baseBobSway +-0.8: +0.8
-				// Basically it's vertical sway (small) when moving forwards/backwards and horizontal (small) when moving left/right
+				// V‑shape: lowest when the triangle is at 0, higher toward its peaks
+				// Fast/small sway for vertical sway when moving forwards/backwards and horizontal sway when moving sideways
 				double crossBobSway = (2 * abs(baseBobSway) - amplitude) * 0.9;
 				crossBobSway *= MovementSwayMultBob;
+
+				// Centered version of the same V-shape (zero mean) for sideways vertical to keep symmetric left/right
+				double centeredCrossBobSway = (2 * abs(baseBobSway) - amplitude * 0.7 * MovementSwayMultBob) * 1.5;
+				centeredCrossBobSway *= MovementSwayMultBob;
 				
 				rawSwayX += baseBobSway * relVel.x;
-				rawSwayY += baseBobSway * relVel.y;
+				rawSwayY += centeredCrossBobSway * relVel.y;
 
 				rawSwayY += crossBobSway * relVel.x;
 				rawSwayX += crossBobSway * relVel.y;
@@ -3449,7 +3652,7 @@ class UV_HudVisorDraw : EventHandler
 			if (justJumped && playerinf.mo.vel.z > 0) {
 				mJumpOffset = 8.0 * JumpSwayIntensity;
 			} else {
-				mJumpOffset *= 0.85;
+				mJumpOffset *= GetBulletTimeMovementDecay(0.85);
 				if (abs(mJumpOffset) < 0.01) {
 					mJumpOffset = 0;
 				}
@@ -3468,9 +3671,10 @@ class UV_HudVisorDraw : EventHandler
 			//// Falling from big heights offset (mid-air) ////
 			if (!IsGrounded && playerinf.mo.vel.z < 0) {
 				double targetFallingOffset = clamp(playerinf.mo.vel.z * 0.3, -4.0, 0.0);
-				mFallingOffset = mFallingOffset * 0.9 + targetFallingOffset * 0.1;
+				double fallingAlpha = 0.1 * GetBulletTimeMovementFraction();
+				mFallingOffset = mFallingOffset * (1.0 - fallingAlpha) + targetFallingOffset * fallingAlpha;
 			} else {
-				mFallingOffset *= 0.85;
+				mFallingOffset *= GetBulletTimeMovementDecay(0.85);
 				if (abs(mFallingOffset) < 0.01) mFallingOffset = 0;
 			}
 			//// Landing offset ////
@@ -3488,9 +3692,14 @@ class UV_HudVisorDraw : EventHandler
 			}
 			// Decay landing offset while on ground
 			if (IsGrounded) {
-				mLandingOffset *= 0.75;
+				mLandingOffset *= GetBulletTimeMovementDecay(0.75);
 				if (abs(mLandingOffset) < 0.01) mLandingOffset = 0;
 			}
+		} else {
+			mJumpOffset = 0;
+			mFallingOffset = 0;
+			mLandingOffset = 0;
+			wasDoubleJumpDetected = false;
 		}
 		
 		//// Crouch sway ////
@@ -3514,7 +3723,7 @@ class UV_HudVisorDraw : EventHandler
 		
 		if (scaledMaxSwayX > 0) {
 			rawSwayX = clamp(rawSwayX, -MaxSwayX, MaxSwayX);
-			globals.DynSwayX.Update(rawSwayX * 60.0);
+			globals.DynSwayX.Update(rawSwayX * 60.0, GetBulletTimeMovementFraction());
 			double smoothSwayX = globals.DynSwayX.GetValue() / 60.0;
 			SwayOffX = ApplySwaySensitivity(smoothSwayX, MaxSwayX);
 			SwayOffX *= scaleFactorWidthPlay;
@@ -3530,7 +3739,7 @@ class UV_HudVisorDraw : EventHandler
 			rawSwayY += crouchStartOffset;
 			rawSwayY += crouchStaticOffset;
 			rawSwayY = clamp(rawSwayY, -MaxSwayY, MaxSwayY);
-			globals.DynSwayY.Update(rawSwayY * 60.0);
+			globals.DynSwayY.Update(rawSwayY * 60.0, GetBulletTimeMovementFraction());
 			double smoothSwayY = globals.DynSwayY.GetValue() / 60.0;
 			SwayOffY = ApplySwaySensitivity(smoothSwayY, MaxSwayY);
 			SwayOffY *= scaleFactorHeightPlay;
@@ -3554,10 +3763,6 @@ class UV_HudVisorDraw : EventHandler
 				ShakeOffsetY *= scaleY;
 			}
 		}
-		
-		// UI doesn't care about sway/shake ratio and should just use total values
-		SwayOffX = SwayOffX + ShakeOffsetX;
-		SwayOffY = SwayOffY + ShakeOffsetY;
 		 
 		wasGrounded = IsGrounded;
 		PrevVelZ = playerinf.mo.vel.Z;
@@ -3582,6 +3787,98 @@ class UV_HudVisorDraw : EventHandler
 			return sign * (absInput * blend);
 		}
 	}
+
+	int GetBulletTimeCvarInt(String cvarName, int fallback) {
+        CVar btCvar = Cvar.GetCVar(cvarName, playerinf);
+        return btCvar != null ? btCvar.GetInt() : fallback;
+    }
+
+    void UpdateBulletTimeState() {
+        bulletTimeActive = false;
+        bulletTimeWorldSlow = 1;
+        bulletTimeMovementSlow = 1;
+        bulletTimeSoundSlow = 1;
+        if (Cvar.GetCVar("bt_multiplier", playerinf) == null) {
+            return;
+        }
+        // PostTickDummyController (from Bullet Time X) only exists while Bullet Time X is actively slowing time
+        ThinkerIterator btControllers = ThinkerIterator.Create("Actor", 126);
+        Thinker btThinker = btControllers.Next();
+        while (btThinker != null) {
+            if (btThinker.GetClassName() == 'PostTickDummyController') {
+                bulletTimeActive = true;
+                break;
+            }
+            btThinker = btControllers.Next();
+        }
+        if (!bulletTimeActive) return;
+
+        bool berserk = false;
+        if (GetBulletTimeCvarInt("bt_berserk_effect_enable", 0) != 0) {
+            for (Inventory invItem = playerinf.mo.Inv; invItem != null; invItem = invItem.Inv) {
+                if (invItem.GetClassName() == 'BtBerserkerCounter' && invItem.Amount > 0) {
+                    berserk = true;
+                    break;
+                }
+            }
+        }
+
+        String prefix = berserk ? "bt_berserk_" : "bt_";
+
+        int worldSlow = GetBulletTimeCvarInt(prefix .. "multiplier",
+            GetBulletTimeCvarInt("bt_multiplier", 1));
+        int movementSlow = GetBulletTimeCvarInt(prefix .. "player_movement_multiplier",
+            GetBulletTimeCvarInt("bt_player_movement_multiplier", 1));
+        int soundSlow = GetBulletTimeCvarInt(prefix .. "player_weapon_speed_multiplier",
+            GetBulletTimeCvarInt("bt_player_weapon_speed_multiplier", 1));
+
+        bulletTimeWorldSlow = clamp(worldSlow, 0, 20);
+        bulletTimeMovementSlow = clamp(movementSlow, 0, 20);
+        bulletTimeSoundSlow = clamp(soundSlow, 1, 20);
+    }
+
+    // HUD timers use the world multiplier, sway/shake use the player movement
+    // multiplier and sound pitch uses the player weapon multiplier
+    double GetBulletTimeFractionForSlow(int slowFactor) {
+        if (!bulletTimeActive) {
+            return 1.0;
+        }
+        if (slowFactor <= 0) {
+            return 0.0;
+        }
+        return 1.0 / slowFactor;
+    }
+
+    double GetBulletTimeDecayForSlow(int slowFactor, double perTickRetention) {
+        if (!bulletTimeActive) {
+            return perTickRetention;
+        }
+        if (slowFactor <= 0) {
+            return 1.0;
+        }
+        return 1.0 - (1.0 - perTickRetention) / slowFactor;
+    }
+
+    double GetBulletTimeVisualFraction() {
+        return GetBulletTimeFractionForSlow(bulletTimeWorldSlow);
+    }
+
+    double GetBulletTimeMovementFraction() {
+        return GetBulletTimeFractionForSlow(bulletTimeMovementSlow);
+    }
+
+    double GetBulletTimeMovementDecay(double perTickRetention) {
+        return GetBulletTimeDecayForSlow(bulletTimeMovementSlow, perTickRetention);
+    }
+
+    double GetBulletTimeSoundPitchStart() {
+        if (!bulletTimeActive) {
+            return 0.0;
+        }
+        // Bullet Time X's pitch curve, with extra slowdown applied for the Visor.
+        double basePitch = clamp(1.0 / Sqrt(bulletTimeSoundSlow), 0.3, 1.0);
+        return clamp(1.0 - BULLET_TIME_SOUND_PITCH_SHIFT_SCALE * (1.0 - basePitch), 0.3, 1.0);
+    }
 	
 	override void NetworkProcess(ConsoleEvent e)
     {
@@ -3610,7 +3907,8 @@ class UV_HudVisorDraw : EventHandler
 	void DoBreathingSound() {
 		if (prevBreathSoundChannel != breathSoundChannel
 				|| prevBreathVolume != breathVolume
-				|| prevBreathVoice != breathVoice) {
+				|| prevBreathVoice != breathVoice
+				|| prevBulletTimeSoundPitch != GetBulletTimeSoundPitchStart()) {
 			playerinf.mo.A_StopSound(prevBreathSoundChannel);  // restart to immediately see the difference
 		}
 		if (breathVolume <= 0
@@ -3629,14 +3927,17 @@ class UV_HudVisorDraw : EventHandler
 				breathSpeed = 2;
 			} else if (playerinf.health > 0) {
 				breathSpeed = 3;
+			} else {
+			    return;
 			}
 			string breathSound = "uvisor_br_" .. breathFileLetter .. "_" .. breathSpeed;
-			playerinf.mo.A_StartSound(breathSound, breathSoundChannel, volume: breathVolume, attenuation: ATTN_STATIC);
+			playerinf.mo.A_StartSound(breathSound, breathSoundChannel, volume: breathVolume, attenuation: ATTN_STATIC, pitch: GetBulletTimeSoundPitchStart());
 		}
 	}
 	
 	void DoWarningSound() {
-		if (prevWarningSoundChannel != warningSoundChannel) {
+		if (prevWarningSoundChannel != warningSoundChannel
+				|| prevBulletTimeSoundPitch != GetBulletTimeSoundPitchStart()) {
 			playerinf.mo.A_StopSound(prevWarningSoundChannel);
 		}
 		if (warningVolume <= 0 || playerinf.mo.IsActorPlayingSound(warningSoundChannel) || playerinf.health <= 0 || (level.time < 1)) {
@@ -3646,48 +3947,14 @@ class UV_HudVisorDraw : EventHandler
 		} else if ((warningSoundBasis == 0 && playerinf.health < 30)
 				|| (warningSoundBasis == 1 && totalArmor < 30)
 				|| ((warningSoundBasis == 2 && warningAmmo1Active) || (warningSoundBasis == 3 && warningAmmo2Active))) {
-			playerinf.mo.A_StartSound("uvisor_warn", warningSoundChannel, volume: warningVolume, attenuation: ATTN_STATIC);
+			playerinf.mo.A_StartSound("uvisor_warn", warningSoundChannel, volume: warningVolume, attenuation: ATTN_STATIC, pitch: GetBulletTimeSoundPitchStart());
 		}
 	}
 	
 	void DoArmorDepletedSound() {
-		if (armorDepletedVolume <= 0 && level.time < 1) {
+		if (armorDepletedVolume <= 0 || level.time < 1) {
 			return;
 		}
-		S_StartSound("uvisor_shield_depleted", CHAN_AUTO, volume: armorDepletedVolume);
+		S_StartSound("uvisor_shield_depleted", CHAN_AUTO, volume: armorDepletedVolume, pitch: GetBulletTimeSoundPitchStart());
 	}
-}
-
-class UV_BloodSplash {
-
-	int fadeInTicker;
-	int fadeOutTicker;
-	int texIndex;
-	Color bColor;
-	double alpha;
-	double prevAlpha;
-	vector2 origCoords;
-	vector2 coordinates;
-	vector2 prevCoordinates;
-	vector2 fullSize;
-	vector2 size;
-	vector2 prevSize;
-}
-
-class UV_AmmoData {
-	
-	string weaponClassName;
-	string ammo1_ClassName;
-	string ammo2_ClassName;
-	int am1amt;
-	int am2amt;
-	int am1max;
-	int am2max;
-}
-
-class UV_BloodColorCacheEntry {
-	
-	name actorClassName;
-    Color col;
-    bool valid;
 }

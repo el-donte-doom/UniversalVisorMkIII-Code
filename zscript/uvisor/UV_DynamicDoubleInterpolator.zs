@@ -24,9 +24,10 @@ class UV_DynamicDoubleInterpolator : Object
 
 	// This must be called periodically in the status bar's Tick function.
 	// Do not call this in the Draw function because that may skip some frames!
-	void Update(double destvalue)
+	void Update(double destvalue, double speedFactor = 1.0)
 	{
 		double diff = clamp(abs(destvalue - mCurrentValue) * mChangeFactor, mMinChange, mMaxChange);
+		diff *= speedFactor;
 		if (mCurrentValue > destvalue)
 		{
 			mCurrentValue = max(destvalue, mCurrentValue - diff);

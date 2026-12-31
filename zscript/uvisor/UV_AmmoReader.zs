@@ -32,6 +32,14 @@ class UV_AmmoReader : Object {
 				if (BD64VoH_NoReloadCvar != null && BD64VoH_NoReloadCvar.GetBool()) {
 					skip = true; // When "Skip Reload Sequence" enabled with Tactical and Modern classes, am2 still has mag ammo, so skip it
 				}
+			} else if (globals.isFunnyProjectLoaded) {
+				name ammo2_ClassNameN = am2.GetClassName();
+				if (ammo2_ClassNameN == 'RotacionCH' && am1) { // used for rotation speed, don't trigger warning from it
+					amData.ammo2_ClassName = "";
+					amData.am2amt = 0;
+					amData.am2max = 0;
+					skip = true;
+				}
 			}
 			if (!skip) { // Regular case
 				amData.ammo2_ClassName = am2.GetClassName();

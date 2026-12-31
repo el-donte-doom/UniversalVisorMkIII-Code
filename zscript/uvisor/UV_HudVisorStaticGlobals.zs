@@ -12,6 +12,9 @@ class UV_HudVisorStaticGlobals: StaticEventHandler {
 	bool isBD64_Loaded;
 	bool isHellriderLoaded;
 	bool isHellriderVengefulLoaded;
+	bool isDoomDeluxeLoaded;
+	bool isFunnyProjectLoaded;
+	bool isBoltgunZDoomLoaded;
 	bool isNightVisionPackLoaded;
 	
 	double bloodDefaultSaturationMultiplier;
@@ -31,6 +34,7 @@ class UV_HudVisorStaticGlobals: StaticEventHandler {
 	};
 	
 	UV_PersistentData pData;
+	UV_GldefsLights gldefsLights;
 	
 	static UV_HudVisorStaticGlobals Get() {
         let handler = StaticEventHandler.Find("UV_HudVisorStaticGlobals");
@@ -52,10 +56,10 @@ class UV_HudVisorStaticGlobals: StaticEventHandler {
 		DynSwayX = UV_DynamicDoubleInterpolator.Create(0, 0.3, 0, 120);
 		DynSwayY = UV_DynamicDoubleInterpolator.Create(0, 0.3, 0, 64);
 		DynCrouchAnim = UV_DynamicDoubleInterpolator.Create(0, 0.35, 0, 100);
-		smoothBrightness = UV_DynamicDoubleInterpolator.Create(0, 0.3, 0, 0.16);
-		smoothColR = UV_DynamicDoubleInterpolator.Create(0, 0.3, 0, 0.16);
-		smoothColG = UV_DynamicDoubleInterpolator.Create(0, 0.3, 0, 0.16);
-		smoothColB = UV_DynamicDoubleInterpolator.Create(0, 0.3, 0, 0.16);
+		smoothBrightness = UV_DynamicDoubleInterpolator.Create(0, 0.5, 0, 0.24);
+		smoothColR = UV_DynamicDoubleInterpolator.Create(0, 0.5, 0, 0.24);
+		smoothColG = UV_DynamicDoubleInterpolator.Create(0, 0.5, 0, 0.24);
+		smoothColB = UV_DynamicDoubleInterpolator.Create(0, 0.5, 0, 0.24);
 		needsLightsInterpolatorsReset = true; // so that on first tick we don't have smoothed brightness, etc. causing incorrect colors
     }
 	
@@ -83,6 +87,10 @@ class UV_HudVisorStaticGlobals: StaticEventHandler {
 // 		console.printf("isBeautifulDoomLoaded: " .. isBeautifulDoomLoaded);
 // 		console.printf("isHellriderLoaded: " .. isHellriderLoaded);
 // 		console.printf("isHellriderVengefulLoaded: " .. isHellriderVengefulLoaded);
+// 		console.printf("isDoomDeluxeLoaded: " .. isDoomDeluxeLoaded);
+//		console.printf("isFunnyProjectLoaded: " .. isFunnyProjectLoaded);
+// 		console.printf("isBoltgunZDoomLoaded: " .. isBoltgunZDoomLoaded);
+// 		console.printf("isNightVisionPackLoaded: " .. isNightVisionPackLoaded);
 	}
 	
 	void SetDefaultBloodSaturationMultiplier() {
@@ -116,6 +124,9 @@ class UV_HudVisorStaticGlobals: StaticEventHandler {
 			
 			name HellriderVengefulActorName = 'HR_Maskofliterally';
 			Class<Actor> HellriderVengefulActorClass = HellriderVengefulActorName;
+						
+			name isBoltgunZDoomActorName = 'BG_BoltMag';
+			Class<Actor> isBoltgunZDoomActorClass = isBoltgunZDoomActorName;
 			
 			if (playerClassName == 'PB_PlayerPrawn' || playerClassName == 'PBXCore_Player' || PB_ActorClass) {
 				isPB_Loaded = true;
@@ -133,6 +144,12 @@ class UV_HudVisorStaticGlobals: StaticEventHandler {
 				isHellriderLoaded = true;
 			} else if (HellriderVengefulActorClass) {
 				isHellriderVengefulLoaded = true;
+			} else if (playerClassName == 'PerkDPlayer') {
+				isDoomDeluxeLoaded = true;
+			} else if (playerClassName == '93_DoomMarine') {
+				isFunnyProjectLoaded = true;
+			} else if (isBoltgunZDoomActorClass) {
+				isBoltgunZDoomLoaded = true;
 			}
 		}
 	}
