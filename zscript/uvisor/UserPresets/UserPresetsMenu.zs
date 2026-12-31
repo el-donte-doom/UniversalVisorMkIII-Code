@@ -137,7 +137,7 @@ class OptionMenuItemUV_SaveUserPreset : OptionMenuItemSubmenu
 	
 	OptionMenuItemUV_SaveUserPreset Init()
 	{
-		Super.Init(StringTable.Localize("$JGPHUD_Presets_Menu_Confirm"), "", 0, true);
+		Super.Init("$JGPHUD_Presets_Menu_Confirm", "", 0, true);
 		return self;
 	}
 	
